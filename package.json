@@ -1,0 +1,32 @@
+{
+  "name": "assignment_repo",
+  "version": "1.0.0",
+  "description": "IS4600 IT Quality Assurance – Group 04 test automation for the **QA Training App** (SRS v2.2). Stack: **Cucumber (BDD) + Cypress**, API and UI tests, Allure report, Jenkins pipeline.",
+  "main": "index.js",
+  "scripts": {
+    "cy:open": "cypress open",
+    "test": "cypress run"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AdeepaK2/B22_IT_GROUP_04.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/AdeepaK2/B22_IT_GROUP_04/issues"
+  },
+  "cypress-cucumber-preprocessor": {
+    "stepDefinitions": "src/test/step_definitions/**/*.ts"
+  },
+  "homepage": "https://github.com/AdeepaK2/B22_IT_GROUP_04#readme",
+  "devDependencies": {
+    "@badeball/cypress-cucumber-preprocessor": "^28.0.1",
+    "@bahmutov/cypress-esbuild-preprocessor": "^2.2.8",
+    "cypress": "^16.5.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}
