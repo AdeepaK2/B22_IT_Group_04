@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Cypress output
+cypress/videos/
+cypress/screenshots/
+cypress/downloads/
+
+# Reports (generated, not committed)
+allure-results/
+allure-report/
+reports/
+
+# Local settings and secrets
+.env
+cypress.env.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
