@@ -10,6 +10,10 @@ export default defineConfig({
     supportFile: "src/test/support/e2e.ts",
     fixturesFolder: "src/test/resources",
 
+    // Same window size everywhere (local, headless, Jenkins) so layouts never differ between runs.
+    viewportWidth: 1280,
+    viewportHeight: 800,
+
     // Public values – read in tests with Cypress.expose("adminUser")
     expose: {
       adminUser: "admin",
