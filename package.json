@@ -5,7 +5,12 @@
   "main": "index.js",
   "scripts": {
     "cy:open": "cypress open",
-    "test": "cypress run"
+    "test": "cypress run",
+    "test:api": "cypress run --spec \"src/test/features/api/**/*.feature\"",
+    "test:ui": "cypress run --spec \"src/test/features/ui/**/*.feature\"",
+    "test:category": "cypress run --spec \"src/test/features/**/category/*.feature\"",
+    "test:dry": "cypress run --expose dryRun=true",
+    "test:firefox": "cypress run --browser firefox"
   },
   "repository": {
     "type": "git",
@@ -19,7 +24,12 @@
     "url": "https://github.com/AdeepaK2/B22_IT_GROUP_04/issues"
   },
   "cypress-cucumber-preprocessor": {
-    "stepDefinitions": "src/test/step_definitions/**/*.ts"
+    "stepDefinitions": [
+      "src/test/step_definitions/**/*.ts",
+      "src/test/support/**/hooks.ts"
+    ],
+    "filterSpecs": true,
+    "omitFiltered": true
   },
   "homepage": "https://github.com/AdeepaK2/B22_IT_GROUP_04#readme",
   "devDependencies": {
