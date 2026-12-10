@@ -4,6 +4,10 @@
 #  Keep this file in the SAME folder as qa-training-app.jar and start the
 #  app from that folder. Settings here replace the built-in defaults.
 #  Edit the values below, save, then (re)start the app.
+#
+#  Secrets are NOT stored here. ${NAME} values come from the repo-root
+#  .env file (git-ignored, template: .env.example) or from real
+#  environment variables (e.g. Jenkins credentials), which take priority.
 # =====================================================================
 
 server:
@@ -11,18 +15,21 @@ server:
   port: 8080
 
 spring:
+  config:
+    # Repo-root .env, relative to src/main (the folder the app is started from)
+    import: optional:file:../../.env[.properties]
   datasource:
     # MySQL connection: jdbc:mysql://<host>:<port>/<database>?serverTimezone=UTC
     # The database must already exist; tables are created automatically on first start.
     url: jdbc:mysql://localhost:3306/qa_training_app?serverTimezone=UTC
-    username: qa_user
-    password: Qa@12345
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
 
 app:
   jwt:
-    # Secret used to sign login tokens. CHANGE THIS to your own random text
-    # (at least 32 characters). Changing it later logs everyone out.
-    secret: change-me-to-a-long-random-secret-of-32-plus-characters
+    # Secret used to sign login tokens (at least 32 random characters).
+    # Changing it later logs everyone out.
+    secret: ${JWT_SECRET}
     # How long a login token stays valid, in minutes (480 = 8 hours).
     expiration-minutes: 480
 
@@ -31,11 +38,11 @@ app:
   seed:
     admin:
       username: admin
-      password: Admin@123
+      password: ${ADMIN_PASSWORD}
       full-name: Store Administrator
       email: admin@qatraining.local
     client:
       username: user
-      password: User@123
+      password: ${CLIENT_PASSWORD}
       full-name: Test Client
       email: user@qatraining.local

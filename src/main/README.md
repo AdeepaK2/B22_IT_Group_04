@@ -19,8 +19,9 @@ Needs **Java 21** and **MySQL 8**.
    GRANT ALL PRIVILEGES ON qa_training_app.* TO 'qa_user'@'%';
    FLUSH PRIVILEGES;
    ```
-2. Edit `application.yml` locally: set `app.jwt.secret` to at least 32 random characters
-   (don't commit your own DB password or secret).
+2. In the repo root, copy `.env.example` to `.env` and fill it in: your MySQL username/password,
+   a `JWT_SECRET` of at least 32 random characters, and the admin/client passwords.
+   `application.yml` reads these as `${NAME}`; `.env` is git-ignored, so secrets are never committed.
 3. Start it **from this folder** so `application.yml` is used:
    ```bash
    cd src/main

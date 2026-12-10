@@ -38,7 +38,48 @@ src/
 
 Flow: **feature file → step definition → page object (UI) / API client (API)**.
 
-Run the app: `cd src/main` then `java -jar qa-training-app.jar` (Java 21 + MySQL 8). Details in [`src/main/README.md`](src/main/README.md).
+## How to run – step by step
+
+You need **Java 21**, **MySQL 8** (running) and **Node.js**. Two terminals: one runs the app, one runs the tests.
+
+**One-time setup**
+
+1. Install the test tools (repo root):
+   ```bash
+   npm install
+   ```
+2. Make sure a MySQL database named `qa_training_app` exists. If you have run the app before, it already does.
+   If not, in MySQL (in MySQL Shell, type `\sql` first):
+   ```sql
+   CREATE DATABASE qa_training_app;
+   ```
+3. Create your secrets file: copy `.env.example` to `.env` (repo root) and fill it in:
+   ```
+   DB_USERNAME=root
+   DB_PASSWORD=root
+   JWT_SECRET=<any 32+ random characters>
+   ADMIN_PASSWORD=Admin@123
+   CLIENT_PASSWORD=User@123
+   ```
+   `DB_USERNAME` / `DB_PASSWORD` = the MySQL account you log in with; the last two are the app's default
+   accounts. No comments on the same line as a value. `.env` is git-ignored – never commit it.
+
+**Every time**
+
+4. **Terminal 1 – start the app** and leave it running:
+   ```bash
+   cd src/main
+   java -jar qa-training-app.jar
+   ```
+   Wait for `Tomcat started on port 8080`. Check http://localhost:8080/api/health shows `"status":"UP"`.
+5. **Terminal 2 – run the tests** (repo root), either:
+   - **Watch them run:** `npm run cy:open` → **E2E Testing** → pick a browser → click a `.feature` file.
+   - **Headless:** `npm run test:category` (or any command in [Running the tests](#running-the-tests)).
+     A pass/fail table prints at the end; failure screenshots go to `cypress/screenshots/`.
+6. Stop the app with `Ctrl+C` in Terminal 1 when done.
+
+On Jenkins, set the `.env` names as environment variables instead of using the file.
+App details and troubleshooting: [`src/main/README.md`](src/main/README.md).
 
 ## Ownership – who writes what
 
