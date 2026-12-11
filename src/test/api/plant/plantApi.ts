@@ -1,6 +1,6 @@
-// Area: PLT – Plant Management (owner: Renulucshmi).
-// Minimal methods added by 224110P (Category) for preconditions ("plant X belongs to category Y")
-// and for clean-up. Extend THIS file (getById, update …) – do not create another plant client.
+// Area: PLT – Plant Management (owner: Prakasan.R, 224152U).
+// API client for /api/admin/plants (SRS 6.4). Sends requests and returns the response – no assertions here.
+// create / list / remove were first added by 224110P (Category) for preconditions and clean-up.
 
 import { apiRequest, ApiResponse, PageOf } from "../common/apiClient";
 
@@ -9,8 +9,11 @@ export interface Plant {
   name: string;
   categoryId: number;
   categoryName: string;
+  parentCategoryId: number | null;
+  parentCategoryName: string | null;
   price: number;
   quantity: number;
+  lowStock: boolean;
 }
 
 export interface PlantRequest {
@@ -20,20 +23,43 @@ export interface PlantRequest {
   quantity: number;
 }
 
+/** Query parameters of GET /api/admin/plants (Swagger: search, categoryId, page, size, sortBy, sortDir). */
+export type PlantListQuery = Partial<{
+  search: string;
+  categoryId: number;
+  page: number;
+  size: number;
+  sortBy: "name" | "price" | "quantity";
+  sortDir: "asc" | "desc";
+}>;
+
 class PlantApi {
   private readonly basePath = "/api/admin/plants";
 
-  create(token: string, body: PlantRequest): Cypress.Chainable<ApiResponse<Plant>> {
+  /**
+   * body is usually a PlantRequest built from payloads/plant/plant.json. A raw JSON string is also accepted,
+   * because a JS number cannot carry values such as 10000.00 or 10.501 exactly as the test case sends them.
+   */
+  create(token: string, body: PlantRequest | string): Cypress.Chainable<ApiResponse<Plant>> {
     return apiRequest<Plant>({ method: "POST", url: this.basePath, token, body });
   }
 
-  list(token: string, query: Record<string, string | number> = {}): Cypress.Chainable<ApiResponse<PageOf<Plant>>> {
-    return apiRequest<PageOf<Plant>>({ method: "GET", url: this.basePath, token, qs: query });
+  getById(token: string, id: number | string): Cypress.Chainable<ApiResponse<Plant>> {
+    return apiRequest<Plant>({ method: "GET", url: `${this.basePath}/${id}`, token });
+  }
+
+  update(token: string, id: number, body: PlantRequest | string): Cypress.Chainable<ApiResponse<Plant>> {
+    return apiRequest<Plant>({ method: "PUT", url: `${this.basePath}/${id}`, token, body });
   }
 
   remove(token: string, id: number): Cypress.Chainable<ApiResponse<never>> {
     return apiRequest<never>({ method: "DELETE", url: `${this.basePath}/${id}`, token });
   }
+
+  list(token: string | undefined, query: PlantListQuery = {}): Cypress.Chainable<ApiResponse<PageOf<Plant>>> {
+    return apiRequest<PageOf<Plant>>({ method: "GET", url: this.basePath, token, qs: query });
+  }
 }
 
+/** One shared instance – no need to create the client again in every step. */
 export const plantApi = new PlantApi();
