@@ -35,10 +35,15 @@ export interface ApiRequestOptions {
   token?: string;
   body?: Cypress.RequestBody;
   qs?: Record<string, string | number | boolean>;
+  /** Extra headers, e.g. WEB_PAGE_HEADERS for a request the web pages send (added by 224065F, Sales). */
+  headers?: Record<string, string>;
 }
 
+/** Header the Admin/Client web pages add to every API call (ui/common/js/api.js). */
+export const WEB_PAGE_HEADERS: Readonly<Record<string, string>> = { "X-Requested-With": "XMLHttpRequest" };
+
 export function apiRequest<T = unknown>(options: ApiRequestOptions): Cypress.Chainable<ApiResponse<T>> {
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = { Accept: "application/json", ...options.headers };
   if (options.token) {
     headers.Authorization = `Bearer ${options.token}`;
   }

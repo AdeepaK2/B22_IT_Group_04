@@ -1,5 +1,6 @@
 // Area: PLT – Plant Management (owner: Renulucshmi).
 // Minimal helpers added by 224110P (Category) for "plant X belongs to category Y" and for clean-up.
+// Price/stock overrides and setPlantStock() added by 224065F (Sales) for stock preconditions.
 // Extend THIS file – do not create another plant data helper.
 
 import { MAX_PAGE_SIZE } from "../../api/common/apiClient";
@@ -8,10 +9,13 @@ import { plantIdAlias } from "../common/aliases";
 
 const PLANT_PAYLOAD = "payloads/plant/plant.json";
 
+/** Values that replace the template's price / quantity, e.g. { price: 7.25, quantity: 5 }. */
+export type PlantOverrides = Partial<Pick<PlantRequest, "price" | "quantity">>;
+
 /** Creates a plant in the given sub-category and remembers its ID under the plant's name. */
-export function createPlant(token: string, name: string, categoryId: number): void {
+export function createPlant(token: string, name: string, categoryId: number, overrides: PlantOverrides = {}): void {
   cy.fixture<PlantRequest>(PLANT_PAYLOAD)
-    .then((template) => plantApi.create(token, { ...template, name, categoryId }))
+    .then((template) => plantApi.create(token, { ...template, ...overrides, name, categoryId }))
     .then((response) => {
       if (response.status !== 201 || !response.body.data) {
         throw new Error(
@@ -25,6 +29,27 @@ export function createPlant(token: string, name: string, categoryId: number): vo
 /** The real ID of a plant created earlier in this scenario. */
 export function plantIdOf(name: string): Cypress.Chainable<number> {
   return cy.get<number>(`@${plantIdAlias(name)}`);
+}
+
+/** Sets the stock of a plant created earlier in this scenario, keeping its other values (a precondition). */
+export function setPlantStock(token: string, name: string, quantity: number): void {
+  plantIdOf(name).then((id) => {
+    plantApi.getById(token, id).then((found) => {
+      const plant = found.body.data;
+      if (found.status !== 200 || !plant) {
+        throw new Error(`Precondition failed: could not read plant "${name}": HTTP ${found.status}`);
+      }
+      const body: PlantRequest = { name: plant.name, categoryId: plant.categoryId, price: plant.price, quantity };
+      plantApi.update(token, id, body).then((updated) => {
+        if (updated.status !== 200) {
+          throw new Error(
+            `Precondition failed: could not set the stock of plant "${name}" to ${quantity}: ` +
+              `HTTP ${updated.status} – ${JSON.stringify(updated.body)}`,
+          );
+        }
+      });
+    });
+  });
 }
 
 /** Deletes every plant (used to reach a known state before and after a scenario). */

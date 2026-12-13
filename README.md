@@ -63,6 +63,8 @@ You need **Java 21**, **MySQL 8** (running) and **Node.js**. Two terminals: one 
    ```
    `DB_USERNAME` / `DB_PASSWORD` = the MySQL account you log in with; the last two are the app's default
    accounts. No comments on the same line as a value. `.env` is git-ignored – never commit it.
+   Cypress reads the same file (`cypress.config.ts`): the Sales tests use the DB account to give sales a
+   fixed sold time (optional `DB_HOST` / `DB_PORT` / `DB_NAME`, defaults `localhost` / `3306` / `qa_training_app`).
 
 **Every time**
 
@@ -101,9 +103,30 @@ Files currently added to other areas by Category (224110P) – owners, please ex
 | `api/sales/salesApi.ts`, `support/sales/salesData.ts` | SAL – Nethmal | list / delete sale (clean-up only) |
 | `ui/catalog/PlantDetailsPage.ts` | SHP – Dinushi | `visit()`, `category()` |
 
+Files added to other areas by Sales (224065F) – owners, please extend them:
+
+| File | Area / owner | What is there |
+|---|---|---|
+| `api/catalog/purchaseApi.ts` | SHP – Dinushi | `buy()`, `list()` (Client purchases) |
+| `api/client-auth/clientAuthApi.ts` | REG – Dinusha | `register()` |
+| `api/plant/plantApi.ts`, `support/plant/plantData.ts` | PLT – Renulucshmi | `inStock()`; price/stock in `createPlant()`, `setPlantStock()` |
+| `ui/plant/PlantListPage.ts`, `ui/plant/PlantFormPage.ts` | PLT – Renulucshmi | stock column, Edit; quantity + Save |
+| `ui/admin/AdminLoginPage.ts`, `ui/admin/DashboardPage.ts` | ADM – Lasitha | `heading()`; `visit()` |
+
+Shared pieces added by Sales: `ui/common/AdminNav.ts` (left navigation), `ConfirmDialog.cancel()`,
+`step_definitions/common/navigation.steps.ts` (address, tab title, guest, navigation), and in
+`common/test-data.steps.ts` the steps `the following plants exist:`, `the following sales exist, oldest first:`,
+`plant "X" has stock N` and `plant "X" should have stock N`.
+
 **Test data:** the app has no reset endpoint. `@category` scenarios delete all **sales, plants and
 categories** before and after each scenario (`support/category/hooks.ts`), so every module's tests must
-create their own data and never rely on data left in the database.
+create their own data and never rely on data left in the database. `@sales` scenarios do the same
+(`support/sales/hooks.ts`).
+
+Sales notes: the API stamps every sale with the current time, so a sale with a `sold at` value is moved to that
+time in the database by a Node task (`support/sales/salesTasks.ts`, needs the DB account above). The Client
+accounts named in Sales test data (`qa_buyer`, `qa_other`, `api_buyer`) are registered on first use and reused,
+because users cannot be deleted.
 
 ## Running the tests
 
@@ -112,6 +135,7 @@ create their own data and never rely on data left in the database.
 | `npm test` | everything (headless) |
 | `npm run test:api` / `npm run test:ui` | all API / all UI features |
 | `npm run test:category` | Category features only |
+| `npm run test:sales` | Sales features only |
 | `npm run test:dry` | dry run – checks every step has exactly one definition |
 | `npm run test:firefox` | everything in Firefox (needs Firefox installed) |
 | `npx cypress run --expose tags=@TC_API_CAT_013` | one scenario (or any tag expression) |

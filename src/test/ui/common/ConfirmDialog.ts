@@ -2,6 +2,7 @@
 // deactivations (Ui.confirm in /ui/common/js/ui.js). Locators live here once; no assertions.
 
 class ConfirmDialog {
+  private readonly dialogLocator = '[data-testid="confirm-dialog"]';
   private readonly messageText = '[data-testid="confirm-dialog"] [data-testid="confirm-message"]';
   private readonly confirmButton = '[data-testid="confirm-dialog"] [data-testid="confirm-ok"]';
   private readonly cancelButtonLocator = '[data-testid="confirm-dialog"] [data-testid="confirm-cancel"]';
@@ -37,6 +38,16 @@ class ConfirmDialog {
   /** Accepts the prompt; call after openWith() so the dialog is fully open. */
   confirm(): void {
     cy.get(this.confirmButton).click();
+  }
+
+  /** Dismisses the prompt with Cancel; call after openWith(). Added by 224065F (Sales). */
+  cancel(): void {
+    cy.get(this.cancelButtonLocator).click();
+  }
+
+  /** The modal itself, e.g. to check it has closed. Added by 224065F (Sales). */
+  dialog(): Cypress.Chainable<JQuery<HTMLElement>> {
+    return cy.get(this.dialogLocator);
   }
 }
 
