@@ -43,3 +43,9 @@ Then("the response should not contain data", () => {
     assert.notProperty(response.body, "data", "response body");
   });
 });
+
+Then("the response should not contain errors", () => {
+  lastResponse<ApiBody>().then((response) => {
+    assert.notProperty(response.body, "errors", "response body");
+  });
+});

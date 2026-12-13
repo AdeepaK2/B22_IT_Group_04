@@ -9,6 +9,7 @@
     "test:api": "cypress run --spec \"src/test/features/api/**/*.feature\"",
     "test:ui": "cypress run --spec \"src/test/features/ui/**/*.feature\"",
     "test:category": "cypress run --spec \"src/test/features/**/category/*.feature\"",
+    "test:sales": "cypress run --spec \"src/test/features/**/sales/*.feature\"",
     "test:dry": "cypress run --expose dryRun=true",
     "test:firefox": "cypress run --browser firefox"
   },
@@ -37,6 +38,7 @@
     "@bahmutov/cypress-esbuild-preprocessor": "^2.2.8",
     "cypress": "^16.5.0",
     "esbuild": "^0.28.2",
+    "mysql2": "^3.26.6",
     "typescript": "^7.0.2"
   }
 }
