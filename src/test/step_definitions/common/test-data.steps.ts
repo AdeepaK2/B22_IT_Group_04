@@ -23,3 +23,19 @@ Given("plant {string} belongs to category {string}", (plantName: string, categor
     categoryIdOf(categoryName).then((categoryId) => createPlant(token, plantName, categoryId));
   });
 });
+
+/**
+ * Added by 224065F (Sales).
+ * | name        | category | price | quantity |
+ * | Snake Plant | Palms    | 7.25  | 5        |   <- category = a sub-category created earlier in the scenario
+ * Rows are created in order.
+ */
+Given("the following plants exist:", (table: DataTable) => {
+  adminToken().then((token) => {
+    table.hashes().forEach((row) => {
+      categoryIdOf(row.category).then((categoryId) =>
+        createPlant(token, row.name, categoryId, { price: Number(row.price), quantity: Number(row.quantity) }),
+      );
+    });
+  });
+});
