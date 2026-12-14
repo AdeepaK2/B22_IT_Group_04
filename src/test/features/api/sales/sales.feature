@@ -55,8 +55,8 @@ Feature: Sales Management API
     And the response should be successful with message "Sales retrieved successfully"
     And the listed sales should be, in order:
       | sale | sold date            |
-      | S3   | 2026-11-17T23:59:59Z |
       | S2   | 2026-11-16T00:00:00Z |
+      | S1   | 2026-11-15T23:59:59Z |
     And the total number of listed sales should be 2
 
   @sales @TC_API_SALES_003
