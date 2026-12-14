@@ -97,28 +97,22 @@ Feature: Sales Management UI
       | Aloe Vera  |
     And the Sales list should be on page 1
 
+  # Fails while bug BUG_SALES_003 is open: the page sends the impossible date to the API and the list does not load.
   @sales @TC_UI_SALES_004
-  Scenario: Enter searches sales by Client username or Admin
+  Scenario: An impossible date in a Sales bookmark is ignored and the unfiltered list loads
     Given the following plants exist:
-      | name        | category | price | quantity |
-      | Aloe Vera   | Palms    | 7.25  | 10       |
-      | Peace Lily  | Palms    | 11.50 | 10       |
-      | Bamboo Palm | Palms    | 5.00  | 10       |
+      | name      | category | price | quantity |
+      | Aloe Vera | Palms    | 7.25  | 10       |
     And the following sales exist, oldest first:
-      | plant       | quantity | customer |
-      | Aloe Vera   | 1        | qa_buyer |
-      | Peace Lily  | 1        | qa_other |
-      | Bamboo Palm | 1        | Admin    |
+      | plant     | quantity | customer |
+      | Aloe Vera | 2        | Admin    |
     And the admin is logged in to the Admin App
-    And the admin opens the Sales page
-    When the admin searches Sales for "BuYe" by pressing Enter
-    Then the Sales table should show, in order:
-      | plant     | customer | admin badge |
-      | Aloe Vera | qa_buyer | no          |
-    When the admin searches Sales for "aDmIn" by pressing Enter
-    Then the Sales table should show, in order:
-      | plant       | customer | admin badge |
-      | Bamboo Palm | Admin    | yes         |
+    When the admin opens a Sales bookmark with the query "soldFrom=2026-02-30"
+    Then the Sold from field should be empty
+    And the Sales list should finish loading without an error message
+    And the Sales table should show, in order:
+      | plant     | quantity | customer | admin badge |
+      | Aloe Vera | 2        | Admin    | yes         |
 
   @sales @TC_UI_SALES_005
   Scenario: Admin can filter Sales by Admin and Client customer types
