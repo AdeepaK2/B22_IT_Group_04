@@ -2,8 +2,14 @@ import { defineConfig } from "cypress";
 import createBundler from "@bahmutov/cypress-esbuild-preprocessor";
 import { addCucumberPreprocessorPlugin } from "@badeball/cypress-cucumber-preprocessor";
 import { createEsbuildPlugin } from "@badeball/cypress-cucumber-preprocessor/esbuild";
-import { existsSync } from "node:fs";
+import { Status } from "allure-js-commons";
+import { allureCypress } from "allure-cypress/reporter";
+import cypressOnFix from "cypress-on-fix";
+import { existsSync, rmSync } from "node:fs";
+import { release, type } from "node:os";
 import { CATEGORY_PATH, type CategoryPair } from "./src/test/api/category/categoryApi";
+
+const ALLURE_RESULTS = "allure-results";
 
 // Secrets live in the git-ignored .env (template: .env.example). Real environment
 // variables (e.g. Jenkins credentials) are kept, not overwritten by the file.
@@ -41,8 +47,33 @@ export default defineConfig({
       clientPass: requiredEnv("CLIENT_PASSWORD"),
     },
 
-    async setupNodeEvents(on, config) {
+    async setupNodeEvents(cypressOn, config) {
+      // Cypress keeps only the last handler per event; the Cucumber and Allure plugins both
+      // need after:spec / after:run. cypress-on-fix lets every plugin's handler run.
+      const on = cypressOnFix(cypressOn);
       await addCucumberPreprocessorPlugin(on, config);
+
+      // Allure: one fresh result set per run (generate the report with npm run report).
+      on("before:run", () => rmSync(ALLURE_RESULTS, { recursive: true, force: true }));
+      allureCypress(on, config, {
+        resultsDir: ALLURE_RESULTS,
+        environmentInfo: {
+          "Base URL": config.baseUrl ?? "",
+          Cypress: config.version,
+          "Node.js": process.version,
+          OS: `${type()} ${release()}`,
+        },
+        // Assertion failures = the app broke a requirement; any other error = test/environment problem.
+        categories: [
+          {
+            name: "App not reachable",
+            messageRegex: "(?s).*(ECONNREFUSED|could not verify that this server is running).*",
+            matchedStatuses: [Status.BROKEN, Status.FAILED],
+          },
+          { name: "Product defects (requirement not met)", matchedStatuses: [Status.FAILED] },
+          { name: "Test defects (test code or environment)", matchedStatuses: [Status.BROKEN] },
+        ],
+      });
       // cy.request commands run in sequence. Start both writes inside one Node task.
       on("task", {
         async "category:writeTogether"({ headers, writes }: CategoryPair) {

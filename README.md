@@ -126,6 +126,23 @@ Run either concurrency case by appending `-- --expose tags=@BUG_CAT_003` or
 `-- --expose tags=@BUG_CAT_004` to `npm run test:category:concurrency`. The checks can fail when
 the writes overlap and the app saves an invalid hierarchy or a duplicate category.
 
+## Allure report
+
+Every `cypress run` writes fresh results to `allure-results/` (the previous run's results are cleared).
+Then, from the repo root (needs Java, which the app already needs):
+
+| Command | Does |
+|---|---|
+| `npm run report` | builds the HTML report and opens it in the browser |
+| `npm run report:generate` | builds the report into `allure-report/` only |
+| `npm run report:open` | opens an already built report |
+
+In the report, each scenario is named by its test case ID (e.g. `TC_API_CAT_001 – …`) and grouped by
+module and API/UI, with the Gherkin steps, every request and assertion, and a screenshot of a failure.
+Failed assertions are listed under **Product defects**, other errors under **Test defects**.
+Labels come from `support/common/hooks.ts`, using the feature's folder (`features/<api|ui>/<module>/`),
+so put your feature files in your module folder and tag scenarios with their ID – nothing else is needed.
+
 ## Naming
 
 Module folder names and IDs use the Task 1 area prefix:
