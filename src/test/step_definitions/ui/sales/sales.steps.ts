@@ -101,8 +101,8 @@ When("the admin searches Sales for {string} with the Search button", (query: str
   salesListPage.searchWithButton(query);
 });
 
-When("the admin searches Sales for {string} by pressing Enter", (query: string) => {
-  salesListPage.searchWithEnter(query);
+When("the admin opens a Sales bookmark with the query {string}", (query: string) => {
+  salesListPage.visit(query);
 });
 
 When("the admin resets the Sales filters", () => {
@@ -266,6 +266,20 @@ Then("the Customer type filter should offer:", (table: DataTable) => {
   salesListPage.customerType().should(($select) => {
     const options = $select.find("option").toArray().map((option) => normalize(option.textContent ?? ""));
     assert.deepEqual(options, expected, "Customer type options");
+  });
+});
+
+Then("the Sold from field should be empty", () => {
+  salesListPage.soldFrom().should("have.value", "");
+});
+
+Then("the Sales list should finish loading without an error message", () => {
+  // Wait for the list request to answer first, so "no message" is not checked too early.
+  salesListPage.tableBody().should(($body) => {
+    assert.notInclude(normalize($body.text()), "Loading…", "Sales table body");
+  });
+  salesListPage.alertArea().should(($area) => {
+    assert.equal(normalize($area.find(".alert-text").text()), "", "message shown above the Sales list");
   });
 });
 

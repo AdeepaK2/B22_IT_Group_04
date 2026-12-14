@@ -28,6 +28,7 @@ const text = (element: Element | null): string => (element?.textContent ?? "").r
 class SalesListPage {
   private readonly path = "/admin/sales";
   private readonly sellPlantLink = '[data-testid="sell-plant"]';
+  private readonly alertBox = '[data-testid="page-alert"]';
   private readonly alertText = '[data-testid="page-alert"] .alert-text';
   private readonly searchInput = '[data-testid="sale-search"]';
   private readonly customerTypeSelect = '[data-testid="sale-customer-type"]';
@@ -38,6 +39,7 @@ class SalesListPage {
   private readonly resetButton = '[data-testid="sale-reset-button"]';
   private readonly table = '[data-testid="sales-table"]';
   private readonly headerCells = '[data-testid="sales-table"] thead th';
+  private readonly tableBodyRows = "#sales-body";
   private readonly dataRows = '#sales-body tr[data-id]';
   /** Data rows, or the "No sales found" cell – i.e. anything but the "Loading…" placeholder. */
   private readonly loadedRows = '#sales-body tr[data-id], #sales-body [data-testid="sales-empty"]';
@@ -66,6 +68,16 @@ class SalesListPage {
     return cy.get(this.alertText);
   }
 
+  /** The alert area above the filters; empty when no message is shown. */
+  alertArea(): Cypress.Chainable<JQuery<HTMLElement>> {
+    return cy.get(this.alertBox);
+  }
+
+  /** The table body: "Loading…" until the list request answers, then rows or a message row. */
+  tableBody(): Cypress.Chainable<JQuery<HTMLElement>> {
+    return cy.get(this.tableBodyRows);
+  }
+
   // ---- filters ----
 
   search(): Cypress.Chainable<JQuery<HTMLElement>> {
@@ -76,11 +88,6 @@ class SalesListPage {
   searchWithButton(query: string): void {
     cy.get(this.searchInput).clear().type(query);
     cy.get(this.searchButton).click();
-  }
-
-  /** Types the query and presses Enter in the search box. */
-  searchWithEnter(query: string): void {
-    cy.get(this.searchInput).clear().type(`${query}{enter}`);
   }
 
   customerType(): Cypress.Chainable<JQuery<HTMLElement>> {
