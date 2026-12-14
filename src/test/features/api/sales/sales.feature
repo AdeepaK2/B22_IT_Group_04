@@ -38,7 +38,7 @@ Feature: Sales Management API
     And each listed sold date should end in Z and match the time saved for that sale within 1 microsecond
 
   @sales @TC_API_SALES_002
-  Scenario: Admin gets both UTC boundary sales when filtering by an inclusive sold-date range
+  Scenario: Admin gets sales by Sri Lanka date when filtering by an inclusive sold-date range
     Given the following plants exist:
       | name        | category | price | quantity |
       | Snake Plant | Palms    | 7.25  | 10       |
