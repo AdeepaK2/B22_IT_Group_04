@@ -9,8 +9,10 @@
     "test:api": "cypress run --spec \"src/test/features/api/**/*.feature\"",
     "test:ui": "cypress run --spec \"src/test/features/ui/**/*.feature\"",
     "test:category": "cypress run --spec \"src/test/features/**/category/*.feature\"",
+    "test:category:concurrency": "cypress run --spec src/test/features/api/category/concurrency.feature",
     "test:dry": "cypress run --expose dryRun=true",
-    "test:firefox": "cypress run --browser firefox"
+    "test:firefox": "cypress run --browser firefox",
+    "test:record": "node --env-file-if-exists=.env node_modules/cypress/bin/cypress run --record"
   },
   "repository": {
     "type": "git",
@@ -35,6 +37,7 @@
   "devDependencies": {
     "@badeball/cypress-cucumber-preprocessor": "^28.0.1",
     "@bahmutov/cypress-esbuild-preprocessor": "^2.2.8",
+    "@types/node": "^24.19.4",
     "cypress": "^16.5.0",
     "esbuild": "^0.28.2",
     "typescript": "^7.0.2"

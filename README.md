@@ -73,7 +73,8 @@ You need **Java 21**, **MySQL 8** (running) and **Node.js**. Two terminals: one 
    ```
    Wait for `Tomcat started on port 8080`. Check http://localhost:8080/api/health shows `"status":"UP"`.
 5. **Terminal 2 – run the tests** (repo root), either:
-   - **Watch them run:** `npm run cy:open` → **E2E Testing** → pick a browser → click a `.feature` file.
+   - **Watch them run:** `npm run cy:open` → **E2E Testing** → pick a browser → click a `.feature` file,
+     or hover a folder (or the top of the list) and click **Run N specs** to run them all.
    - **Headless:** `npm run test:category` (or any command in [Running the tests](#running-the-tests)).
      A pass/fail table prints at the end; failure screenshots go to `cypress/screenshots/`.
 6. Stop the app with `Ctrl+C` in Terminal 1 when done.
@@ -101,9 +102,9 @@ Files currently added to other areas by Category (224110P) – owners, please ex
 | `api/sales/salesApi.ts`, `support/sales/salesData.ts` | SAL – Nethmal | list / delete sale (clean-up only) |
 | `ui/catalog/PlantDetailsPage.ts` | SHP – Dinushi | `visit()`, `category()` |
 
-**Test data:** the app has no reset endpoint. `@category` scenarios delete all **sales, plants and
-categories** before and after each scenario (`support/category/hooks.ts`), so every module's tests must
-create their own data and never rely on data left in the database.
+**Test data:** run the category suite against a test database. The original `@category` scenarios
+delete all sales, plants and categories before and after each scenario. The two `@concurrency`
+scenarios clean up the records they create, including after assertion failures.
 
 ## Running the tests
 
@@ -112,12 +113,18 @@ create their own data and never rely on data left in the database.
 | `npm test` | everything (headless) |
 | `npm run test:api` / `npm run test:ui` | all API / all UI features |
 | `npm run test:category` | Category features only |
+| `npm run test:category:concurrency` | Two API regression tests for simultaneous category writes |
 | `npm run test:dry` | dry run – checks every step has exactly one definition |
 | `npm run test:firefox` | everything in Firefox (needs Firefox installed) |
 | `npx cypress run --expose tags=@TC_API_CAT_013` | one scenario (or any tag expression) |
 | `npm run cy:open` | interactive runner |
+| `npm run test:record` | everything, recorded to Cypress Cloud (needs `CYPRESS_RECORD_KEY` in `.env`) |
 
 Cypress 16 note: tag filters and `dryRun` are passed with `--expose`, not `--env`.
+
+Run either concurrency case by appending `-- --expose tags=@BUG_CAT_003` or
+`-- --expose tags=@BUG_CAT_004` to `npm run test:category:concurrency`. The checks can fail when
+the writes overlap and the app saves an invalid hierarchy or a duplicate category.
 
 ## Naming
 

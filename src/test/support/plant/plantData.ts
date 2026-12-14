@@ -5,6 +5,7 @@
 import { MAX_PAGE_SIZE } from "../../api/common/apiClient";
 import { plantApi, PlantRequest } from "../../api/plant/plantApi";
 import { plantIdAlias } from "../common/aliases";
+import { recordCreated } from "../common/createdRecords";
 
 const PLANT_PAYLOAD = "payloads/plant/plant.json";
 
@@ -18,6 +19,7 @@ export function createPlant(token: string, name: string, categoryId: number): vo
           `Precondition failed: could not create plant "${name}": HTTP ${response.status} – ${JSON.stringify(response.body)}`,
         );
       }
+      recordCreated("plants", response.body.data.id);
       cy.wrap(response.body.data.id, { log: false }).as(plantIdAlias(name));
     });
 }
