@@ -119,6 +119,7 @@ scenarios clean up the records they create, including after assertion failures.
 | `npx cypress run --expose tags=@TC_API_CAT_013` | one scenario (or any tag expression) |
 | `npm run cy:open` | interactive runner |
 | `npm run test:record` | everything, recorded to Cypress Cloud (needs `CYPRESS_RECORD_KEY` in `.env`) |
+| `npm run test:ci` | what Jenkins runs: starts the app if it is not running, runs the tests, stops the app. Filter with `TEST_MODULE`, `TEST_LAYER`, `TEST_TAGS`, `TEST_BROWSER` variables; app log in `logs/app.log` |
 
 Cypress 16 note: tag filters and `dryRun` are passed with `--expose`, not `--env`.
 
