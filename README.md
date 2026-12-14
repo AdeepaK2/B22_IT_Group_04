@@ -79,7 +79,7 @@ You need **Java 21**, **MySQL 8** (running) and **Node.js**. Two terminals: one 
      A pass/fail table prints at the end; failure screenshots go to `cypress/screenshots/`.
 6. Stop the app with `Ctrl+C` in Terminal 1 when done.
 
-On Jenkins, set the `.env` names as environment variables instead of using the file.
+On Jenkins the same values come from Jenkins credentials – see [Jenkins](#jenkins).
 App details and troubleshooting: [`src/main/README.md`](src/main/README.md).
 
 ## Ownership – who writes what
@@ -143,6 +143,36 @@ module and API/UI, with the Gherkin steps, every request and assertion, and a sc
 Failed assertions are listed under **Product defects**, other errors under **Test defects**.
 Labels come from `support/common/hooks.ts`, using the feature's folder (`features/<api|ui>/<module>/`),
 so put your feature files in your module folder and tag scenarios with their ID – nothing else is needed.
+
+## Jenkins
+
+The pipeline is in [`Jenkinsfile`](Jenkinsfile). For each build it installs the packages, starts the app
+(port 8080, its own database `qa_training_app_ci`), runs Cypress and publishes the Allure report.
+
+| Build result | Meaning |
+|---|---|
+| 🟢 Success | every scenario passed |
+| 🟡 Unstable | some scenarios failed – app defects, open the **Allure Report** of the build |
+| 🔴 Failure | the tests could not run (app did not start, install failed, no scenario matched) |
+
+**Run Jenkins on your own PC** (needs the same Java, MySQL and Node as the tests – nothing else):
+
+1. Add `JENKINS_ADMIN_PASSWORD=<a password you choose>` to your `.env` (see `.env.example`).
+2. `npm run jenkins` – leave it running. The first start downloads Jenkins and its plugins (a few minutes).
+3. Open http://localhost:9090 and log in as `admin` with that password.
+4. Open the job **B22_IT_GROUP_04 – QA Training App tests**. Every GitHub branch that has a `Jenkinsfile`
+   appears in it and is built when it changes (GitHub is checked every 5 minutes; or click **Scan
+   Multibranch Pipeline Now**). Click a branch → **Build with Parameters** to run one module, API/UI,
+   tags or a browser.
+5. Stop Jenkins with `Ctrl+C`.
+
+Everything (login, plugins, credentials, Allure tool, job) is set up automatically from
+[`ci/jenkins/`](ci/jenkins/) – there is nothing to click through. The credentials are read from your
+`.env`; Jenkins keeps its data in `~/.jenkins-b22`. Jenkins listens on this PC only; to let others on
+the same network open it, start it with the variable `JENKINS_LISTEN=0.0.0.0`.
+
+**Your branch in Jenkins:** merge `main` (or the branch that has the `Jenkinsfile`) into your branch
+and push – Jenkins then builds it. The `TEST_MODULE` choice lists every module folder name.
 
 ## Naming
 

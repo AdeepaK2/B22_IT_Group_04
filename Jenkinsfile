@@ -1,5 +1,5 @@
 // Area: SHARED (CI). Jenkins pipeline for the whole group: install → start the app → run Cypress
-// → publish the Allure report. Works on a Windows or a Linux Jenkins (see run() at the bottom).
+// → publish the Allure report. Works on a Windows or a Linux Jenkins (see cmd() at the bottom).
 // Setup (plugins, credentials, tools): README, section "Jenkins".
 //
 // Build result: SUCCESS = all scenarios passed, UNSTABLE = some scenarios failed (app defects –
@@ -41,10 +41,10 @@ pipeline {
   stages {
     stage('Install') {
       steps {
-        run('npm ci')
+        cmd('npm ci')
         // Make sure the Cypress binary is there even if npm skipped install scripts.
-        run('npx cypress install')
-        run('npx cypress verify')
+        cmd('npx cypress install')
+        cmd('npx cypress verify')
       }
     }
 
@@ -59,7 +59,7 @@ pipeline {
             string(credentialsId: 'qa-app-client-password', variable: 'CLIENT_PASSWORD')
           ]) {
             // Reads TEST_MODULE / TEST_LAYER / TEST_TAGS / TEST_BROWSER (build parameters are env vars).
-            code = run('node scripts/ci-run.mjs', true)
+            code = cmd('node scripts/ci-run.mjs', true)
           }
           if (code == 1) {
             unstable('Some scenarios failed – see the Allure report.')
@@ -81,7 +81,7 @@ pipeline {
 }
 
 /** Runs a command with sh on Linux/macOS agents and bat on Windows agents. */
-def run(String command, boolean returnStatus = false) {
+def cmd(String command, boolean returnStatus = false) {
   return isUnix() ? sh(script: command, returnStatus: returnStatus)
                   : bat(script: command, returnStatus: returnStatus)
 }
