@@ -215,7 +215,7 @@ Feature: Sales Management API
 
   @sales @TC_API_SALES_012
   Scenario: Exactly one sale succeeds when Admin and Client request the last unit at the same time
-    Given the client is authenticated with the API
+    Given the client "api_buyer" is authenticated with the API
     And the following plants exist:
       | name   | category | price | quantity |
       | Clover | Palms    | 4.00  | 1        |
@@ -231,7 +231,7 @@ Feature: Sales Management API
 
   @sales @TC_API_SALES_013
   Scenario: Client cannot create an Admin sale using a Client token
-    Given the client is authenticated with the API
+    Given the client "api_buyer" is authenticated with the API
     And the following plants exist:
       | name        | category | price | quantity |
       | Snake Plant | Palms    | 7.25  | 5        |
