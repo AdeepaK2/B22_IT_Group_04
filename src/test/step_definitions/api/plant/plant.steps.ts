@@ -109,6 +109,13 @@ When(
   },
 );
 
+When(
+  "the admin lists plants page {int} with {int} per page sorted by {string} in {string} order",
+  (page: number, size: number, sortBy: PlantListQuery["sortBy"], sortDir: PlantListQuery["sortDir"]) => {
+    adminToken().then((token) => plantApi.list(token, { page, size, sortBy, sortDir }).as(RESPONSE_ALIAS));
+  },
+);
+
 When("a guest requests the Admin plant list without a token", () => {
   plantApi.list(undefined).as(RESPONSE_ALIAS);
 });
