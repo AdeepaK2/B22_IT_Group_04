@@ -8,14 +8,14 @@ import { salesApi } from "../../../api/sales/salesApi";
 import { categoryIdOf } from "../../../support/category/categoryData";
 import { lastResponse, RESPONSE_ALIAS } from "../../../support/common/aliases";
 import { adminToken, clientToken } from "../../../support/common/auth";
-import { plantIdOf } from "../../../support/plant/plantData";
+import { PLANT_PAYLOAD, plantIdOf } from "../../../support/plant/plantData";
 
 const PRICE_PLACEHOLDER = "__PRICE__";
 
 /** Builds the JSON body from the template, writing the price exactly as typed (e.g. 10000.00). */
 function plantBody(name: string, categoryId: number, price: string, quantity: number): Cypress.Chainable<string> {
   return cy
-    .fixture<PlantRequest>("payloads/plant/plant.json")
+    .fixture<PlantRequest>(PLANT_PAYLOAD)
     .then((template) =>
       JSON.stringify({ ...template, name, categoryId, price: PRICE_PLACEHOLDER, quantity }).replace(
         `"${PRICE_PLACEHOLDER}"`,

@@ -7,7 +7,8 @@ import { MAX_PAGE_SIZE } from "../../api/common/apiClient";
 import { plantApi, PlantRequest } from "../../api/plant/plantApi";
 import { plantIdAlias } from "../common/aliases";
 
-const PLANT_PAYLOAD = "payloads/plant/plant.json";
+/** JSON template for plant requests; the single place this path is written. */
+export const PLANT_PAYLOAD = "payloads/plant/plant.json";
 
 /** Values that replace the template's price / quantity, e.g. { price: 7.25, quantity: 5 }. */
 export type PlantOverrides = Partial<Pick<PlantRequest, "price" | "quantity">>;
