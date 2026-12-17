@@ -140,9 +140,8 @@ Feature: Plant Management in the Admin App
     Given plant "Sold Palm" belongs to category "Palms"
     And plant "Sold Palm" has been sold once
     And the admin is on the Plant list page
-    When the admin clicks Delete on plant "Sold Palm"
-    Then the delete prompt should ask 'Are you sure you want to delete the plant "Sold Palm"?' with "Cancel" and "Delete" buttons
-    When the admin confirms deleting the plant
+    When the admin deletes plant "Sold Palm" and confirms the prompt
+    Then the delete prompt should have asked 'Are you sure you want to delete the plant "Sold Palm"?' with "Cancel" and "Delete" buttons
     Then the plant page message should be "Plant cannot be deleted because it has sales records."
     And plant "Sold Palm" should be listed
 
@@ -150,8 +149,7 @@ Feature: Plant Management in the Admin App
   Scenario: Admin can delete a plant that has no sales records
     Given plant "Unused Fern" belongs to category "Ferns"
     And the admin is on the Plant list page
-    When the admin clicks Delete on plant "Unused Fern"
-    Then the delete prompt should ask 'Are you sure you want to delete the plant "Unused Fern"?' with "Cancel" and "Delete" buttons
-    When the admin confirms deleting the plant
+    When the admin deletes plant "Unused Fern" and confirms the prompt
+    Then the delete prompt should have asked 'Are you sure you want to delete the plant "Unused Fern"?' with "Cancel" and "Delete" buttons
     Then the plant page message should be "Plant deleted successfully"
     And plant "Unused Fern" should not be listed

@@ -7,6 +7,9 @@ import { confirmDialog } from "../../../ui/common/ConfirmDialog";
 import { PlantField, plantFormPage } from "../../../ui/plant/PlantFormPage";
 import { plantListPage } from "../../../ui/plant/PlantListPage";
 
+/** Texts read from the delete prompt while it was open. */
+const DELETE_PROMPT_ALIAS = { message: "deletePromptText", cancel: "deletePromptCancel", ok: "deletePromptOk" };
+
 // ---- Given -----------------------------------------------------------------------------------
 
 Given("the admin is on the Plant list page", () => {
@@ -52,11 +55,12 @@ When("the admin changes the price to {string} and the quantity to {string} and s
   plantFormPage.save();
 });
 
-When("the admin clicks Delete on plant {string}", (name: string) => {
+/** Opens the prompt, keeps its text for the Then step, and confirms – one user action. */
+When("the admin deletes plant {string} and confirms the prompt", (name: string) => {
   plantListPage.clickDelete(name);
-});
-
-When("the admin confirms deleting the plant", () => {
+  confirmDialog.message().invoke("text").as(DELETE_PROMPT_ALIAS.message);
+  confirmDialog.cancelButton().invoke("text").as(DELETE_PROMPT_ALIAS.cancel);
+  confirmDialog.okButton().invoke("text").as(DELETE_PROMPT_ALIAS.ok);
   plantListPage.confirmDelete();
 });
 
@@ -146,8 +150,11 @@ Then("{string} should not be a selectable category", (category: string) => {
 
 // ---- Then: delete confirmation ---------------------------------------------------------------
 
-Then("the delete prompt should ask {string} with {string} and {string} buttons", (question: string, cancel: string, ok: string) => {
-  confirmDialog.message().should("have.text", question);
-  confirmDialog.cancelButton().should("have.text", cancel);
-  confirmDialog.okButton().should("have.text", ok);
-});
+Then(
+  "the delete prompt should have asked {string} with {string} and {string} buttons",
+  (question: string, cancel: string, ok: string) => {
+    cy.get<string>(`@${DELETE_PROMPT_ALIAS.message}`).should("eq", question);
+    cy.get<string>(`@${DELETE_PROMPT_ALIAS.cancel}`).should("eq", cancel);
+    cy.get<string>(`@${DELETE_PROMPT_ALIAS.ok}`).should("eq", ok);
+  },
+);
