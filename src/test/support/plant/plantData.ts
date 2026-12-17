@@ -1,4 +1,4 @@
-// Area: PLT – Plant Management (owner: Renulucshmi).
+// Area: PLT – Plant Management (owner: Prakasan.R, 224152U).
 // Minimal helpers added by 224110P (Category) for "plant X belongs to category Y" and for clean-up.
 // Price/stock overrides and setPlantStock() added by 224065F (Sales) for stock preconditions.
 // Extend THIS file – do not create another plant data helper.
