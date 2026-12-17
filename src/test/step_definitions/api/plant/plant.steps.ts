@@ -3,7 +3,7 @@
 
 import { DataTable, Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
 import { ApiBody, MAX_PAGE_SIZE, PageOf } from "../../../api/common/apiClient";
-import { Plant, plantApi, PlantRequest } from "../../../api/plant/plantApi";
+import { Plant, plantApi, PlantListQuery, PlantRequest } from "../../../api/plant/plantApi";
 import { salesApi } from "../../../api/sales/salesApi";
 import { categoryIdOf } from "../../../support/category/categoryData";
 import { lastResponse, RESPONSE_ALIAS } from "../../../support/common/aliases";
@@ -85,7 +85,10 @@ When("the admin updates plant {string} via API with price {word} and quantity {i
   adminToken().then((token) => {
     plantIdOf(name).then((id) => {
       plantApi.getById(token, id).then((found) => {
-        plantBody(name, found.body.data!.categoryId, price, quantity).then((body) =>
+        if (found.status !== 200 || !found.body.data) {
+          throw new Error(`Precondition failed: could not read plant "${name}" before the update: HTTP ${found.status}`);
+        }
+        plantBody(name, found.body.data.categoryId, price, quantity).then((body) =>
           plantApi.update(token, id, body).as(RESPONSE_ALIAS),
         );
       });
@@ -101,7 +104,7 @@ When("the admin deletes plant {string} via API", (name: string) => {
 
 When(
   "the admin lists plants searching {string} sorted by {string} in {string} order",
-  (search: string, sortBy: "price", sortDir: "desc") => {
+  (search: string, sortBy: PlantListQuery["sortBy"], sortDir: PlantListQuery["sortDir"]) => {
     adminToken().then((token) => plantApi.list(token, { search, sortBy, sortDir }).as(RESPONSE_ALIAS));
   },
 );
@@ -127,6 +130,7 @@ Then(
   (name: string, category: string, price: string, quantity: number) => {
     adminToken().then((token) => {
       lastResponse<ApiBody<Plant>>().then((created) => {
+        assert.isOk(created.body.data, "plant returned by the request, needed for the follow-up GET");
         plantApi.getById(token, created.body.data!.id).then((response) => {
           assert.strictEqual(response.status, 200, "HTTP status of follow-up GET");
           assert.strictEqual(response.body.success, true, "follow-up GET 'success' flag");
@@ -155,6 +159,7 @@ Then("the listed plants should be, in order:", (table: DataTable) => {
 Then("exactly {int} plant named {string} should exist", (count: number, name: string) => {
   adminToken().then((token) => {
     plantApi.list(token, { size: MAX_PAGE_SIZE }).then((response) => {
+      assert.strictEqual(response.status, 200, "HTTP status of the plant list used for the count");
       const matches = response.body.data!.content.filter(
         (plant) => plant.name.toLowerCase() === name.toLowerCase(),
       );
