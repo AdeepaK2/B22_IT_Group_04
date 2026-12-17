@@ -2,6 +2,7 @@
 # UI test cases TC_UI_PLANTMGMT_001 – 015 (ITQA.xlsx, sheet "Renulucshmi-UI").
 # Every scenario starts with no categories, plants or sales (see support/plant/hooks.ts).
 
+@plant
 Feature: Plant Management in the Admin App
   As an Admin, I view, search, add, edit and delete plants in the Admin App,
   so that the store catalog is correct.
@@ -16,7 +17,7 @@ Feature: Plant Management in the Admin App
       | Outdoor |         |
       | Palms   | Outdoor |
 
-  @plant @TC_UI_PLANTMGMT_001
+  @TC_UI_PLANTMGMT_001
   Scenario: Admin can view the plant list with required columns and two-decimal prices
     Given the following plants exist:
       | name       | category | price   | quantity |
@@ -35,7 +36,7 @@ Feature: Plant Management in the Admin App
     And plant "Aloe Vera" should show category "Cactus" under "Indoor"
     And plant "Rose Plant" should show category "Palms" under "Outdoor"
 
-  @plant @TC_UI_PLANTMGMT_002
+  @TC_UI_PLANTMGMT_002
   Scenario: Admin can find plants when searching by part of the name in a different letter case
     Given plant "Snake Plant" belongs to category "Cactus"
     And plant "Rose Plant" belongs to category "Palms"
@@ -44,7 +45,7 @@ Feature: Plant Management in the Admin App
     Then plant "Snake Plant" should be listed
     And plant "Rose Plant" should not be listed
 
-  @plant @TC_UI_PLANTMGMT_003
+  @TC_UI_PLANTMGMT_003
   Scenario: Admin can see plants from every sub-category when filtering by a main category
     Given plant "Aloe Vera" belongs to category "Cactus"
     And plant "Peace Lily" belongs to category "Ferns"
@@ -55,7 +56,7 @@ Feature: Plant Management in the Admin App
     And plant "Peace Lily" should be listed
     And plant "Rose Plant" should not be listed
 
-  @plant @TC_UI_PLANTMGMT_004 @BUG_PLANT_001
+  @TC_UI_PLANTMGMT_004 @BUG_PLANT_001
   Scenario: Admin sees the "Low" badge only when quantity is below 5
     Given the following plants exist:
       | name       | category | price | quantity |
@@ -65,20 +66,20 @@ Feature: Plant Management in the Admin App
     Then plant "Low Mint" should have a yellow "Low" badge
     And plant "Mint Plant" should not have a "Low" badge
 
-  @plant @TC_UI_PLANTMGMT_005
+  @TC_UI_PLANTMGMT_005
   Scenario: Admin sees "No plants found" when no plants exist
     When the admin opens the Plant list page
     Then no plant rows should be listed
     And the plant list should say "No plants found"
 
-  @plant @TC_UI_PLANTMGMT_006
+  @TC_UI_PLANTMGMT_006
   Scenario: Admin sees only sub-categories in the Category dropdown on the Add Plant page
     When the admin is on the Add Plant page
     Then the Category dropdown should start with "Select a category"
     And "Cactus" should be selectable under the group "Indoor"
     And "Indoor" should not be a selectable category
 
-  @plant @TC_UI_PLANTMGMT_007
+  @TC_UI_PLANTMGMT_007
   Scenario: Admin can create a plant when valid fields are submitted with spaces around the name
     Given the admin is on the Add Plant page
     When the admin saves a plant named "  UI Jade Plant  " in category "Cactus" with price "12.5" and quantity "5"
@@ -87,7 +88,6 @@ Feature: Plant Management in the Admin App
     And the plant list should show "UI Jade Plant" with price "12.50" and quantity "5"
     And exactly 1 plant named "UI Jade Plant" should exist
 
-  @plant
   Scenario Outline: Admin cannot create a plant with an invalid value - <case>
     Given the admin is on the Add Plant page
     When the admin saves a plant named "<name>" in category "Cactus" with price "<price>" and quantity "<quantity>"
@@ -115,7 +115,7 @@ Feature: Plant Management in the Admin App
       | case       | name            | price | quantity | field | error                       |
       | zero price | Zero Price Fern | 0     | 5        | price | Price must be greater than 0 |
 
-  @plant @TC_UI_PLANTMGMT_010
+  @TC_UI_PLANTMGMT_010
   Scenario: Admin cannot create a plant when the name duplicates an existing plant in a different letter case
     Given plant "Snake Plant" belongs to category "Cactus"
     And the admin is on the Add Plant page
@@ -124,7 +124,7 @@ Feature: Plant Management in the Admin App
     And the admin should stay on the Add Plant page
     And exactly 1 plant named "Snake Plant" should exist
 
-  @plant @TC_UI_PLANTMGMT_012
+  @TC_UI_PLANTMGMT_012
   Scenario: Admin can update the price and quantity of a plant when valid values are saved
     Given the following plants exist:
       | name         | category | price | quantity |
@@ -135,23 +135,21 @@ Feature: Plant Management in the Admin App
     And the plant page message should be "Plant updated successfully"
     And the plant list should show "UI Edit Aloe" with price "30.25" and quantity "8"
 
-  @plant @TC_UI_PLANTMGMT_014
+  @TC_UI_PLANTMGMT_014
   Scenario: Admin cannot delete a plant that has sales records
     Given plant "Sold Palm" belongs to category "Palms"
     And plant "Sold Palm" has been sold once
     And the admin is on the Plant list page
-    When the admin clicks Delete on plant "Sold Palm"
-    Then the delete prompt should ask 'Are you sure you want to delete the plant "Sold Palm"?' with "Cancel" and "Delete" buttons
-    When the admin confirms deleting the plant
+    When the admin deletes plant "Sold Palm" and confirms the prompt
+    Then the delete prompt should have asked 'Are you sure you want to delete the plant "Sold Palm"?' with "Cancel" and "Delete" buttons
     Then the plant page message should be "Plant cannot be deleted because it has sales records."
     And plant "Sold Palm" should be listed
 
-  @plant @TC_UI_PLANTMGMT_015
+  @TC_UI_PLANTMGMT_015
   Scenario: Admin can delete a plant that has no sales records
     Given plant "Unused Fern" belongs to category "Ferns"
     And the admin is on the Plant list page
-    When the admin clicks Delete on plant "Unused Fern"
-    Then the delete prompt should ask 'Are you sure you want to delete the plant "Unused Fern"?' with "Cancel" and "Delete" buttons
-    When the admin confirms deleting the plant
+    When the admin deletes plant "Unused Fern" and confirms the prompt
+    Then the delete prompt should have asked 'Are you sure you want to delete the plant "Unused Fern"?' with "Cancel" and "Delete" buttons
     Then the plant page message should be "Plant deleted successfully"
     And plant "Unused Fern" should not be listed
