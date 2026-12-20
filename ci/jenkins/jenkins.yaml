@@ -1,0 +1,79 @@
+# Area: SHARED (CI). Jenkins Configuration as Code – applied every time `npm run jenkins` starts Jenkins.
+# ${NAME} values are environment variables; scripts/jenkins.mjs loads them from the repo-root .env.
+# Nothing secret is stored in this file.
+
+jenkins:
+  systemMessage: "B22_IT_GROUP_04 – QA Training App test automation (Cypress + Cucumber, Allure)"
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+unclassified:
+  location:
+    url: "${JENKINS_URL}"
+
+# The secrets the pipeline needs (ids used in the Jenkinsfile).
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - usernamePassword:
+              scope: GLOBAL
+              id: "qa-app-db"
+              description: "MySQL account the app connects with"
+              username: "${DB_USERNAME}"
+              password: "${DB_PASSWORD}"
+          - string:
+              scope: GLOBAL
+              id: "qa-app-jwt-secret"
+              description: "App JWT signing secret"
+              secret: "${JWT_SECRET}"
+          - string:
+              scope: GLOBAL
+              id: "qa-app-admin-password"
+              description: "Password of the app's default admin account"
+              secret: "${ADMIN_PASSWORD}"
+          - string:
+              scope: GLOBAL
+              id: "qa-app-client-password"
+              description: "Password of the app's default client account"
+              secret: "${CLIENT_PASSWORD}"
+
+# Allure command line used by the Allure plugin (same version as the repo's npm package).
+tool:
+  allure:
+    installations:
+      - name: "allure"
+        home: "${ALLURE_HOME}"
+
+# One job for the whole group: builds every branch on GitHub that has a Jenkinsfile.
+jobs:
+  - script: |
+      multibranchPipelineJob('B22_IT_GROUP_04') {
+        displayName('B22_IT_GROUP_04 – QA Training App tests')
+        description('Every branch with a Jenkinsfile is built when it changes (GitHub is checked every 5 minutes).')
+        branchSources {
+          git {
+            id('b22-it-group-04')
+            remote('https://github.com/AdeepaK2/B22_IT_GROUP_04.git')
+          }
+        }
+        triggers {
+          periodicFolderTrigger {
+            interval('5m')
+          }
+        }
+        orphanedItemStrategy {
+          discardOldItems {
+            numToKeep(10)
+          }
+        }
+      }
+      queue('B22_IT_GROUP_04')

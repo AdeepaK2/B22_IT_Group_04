@@ -1,7 +1,7 @@
 // Area: CAT – Category Management (owner: Adeepa, 224110P).
 // API client for /api/admin/categories (SRS 6.3). Sends requests and returns the response – no assertions here.
 
-import { apiRequest, ApiResponse, PageOf } from "../common/apiClient";
+import { apiHeaders, apiRequest, ApiBody, ApiResponse, PageOf } from "../common/apiClient";
 
 export interface Category {
   id: number;
@@ -15,6 +15,21 @@ export interface CategoryRequest {
   parentId: number | null;
 }
 
+export interface CategoryWrite {
+  id?: number;
+  body: CategoryRequest;
+}
+
+export interface CategoryPair {
+  headers: Record<string, string>;
+  writes: [CategoryWrite, CategoryWrite];
+}
+
+export type CategoryResult = { status: number; body: ApiBody<Category> };
+export type CategoryResults = [CategoryResult, CategoryResult];
+
+export const CATEGORY_PATH = "/api/admin/categories";
+
 export type CategoryListQuery = Partial<{
   search: string;
   parentId: number;
@@ -25,7 +40,15 @@ export type CategoryListQuery = Partial<{
 }>;
 
 class CategoryApi {
-  private readonly basePath = "/api/admin/categories";
+  private readonly basePath = CATEGORY_PATH;
+
+  writeTogether(token: string, first: CategoryWrite, second: CategoryWrite): Cypress.Chainable<CategoryResults> {
+    const pair: CategoryPair = {
+      headers: apiHeaders({ token, body: first.body }),
+      writes: [first, second],
+    };
+    return cy.task<CategoryResults>("category:writeTogether", pair, { log: false });
+  }
 
   create(token: string, body: CategoryRequest): Cypress.Chainable<ApiResponse<Category>> {
     return apiRequest<Category>({ method: "POST", url: this.basePath, token, body });

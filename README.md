@@ -73,12 +73,13 @@ You need **Java 21**, **MySQL 8** (running) and **Node.js**. Two terminals: one 
    ```
    Wait for `Tomcat started on port 8080`. Check http://localhost:8080/api/health shows `"status":"UP"`.
 5. **Terminal 2 – run the tests** (repo root), either:
-   - **Watch them run:** `npm run cy:open` → **E2E Testing** → pick a browser → click a `.feature` file.
+   - **Watch them run:** `npm run cy:open` → **E2E Testing** → pick a browser → click a `.feature` file,
+     or hover a folder (or the top of the list) and click **Run N specs** to run them all.
    - **Headless:** `npm run test:category` (or any command in [Running the tests](#running-the-tests)).
      A pass/fail table prints at the end; failure screenshots go to `cypress/screenshots/`.
 6. Stop the app with `Ctrl+C` in Terminal 1 when done.
 
-On Jenkins, set the `.env` names as environment variables instead of using the file.
+On Jenkins the same values come from Jenkins credentials – see [Jenkins](#jenkins).
 App details and troubleshooting: [`src/main/README.md`](src/main/README.md).
 
 ## Ownership – who writes what
@@ -101,9 +102,9 @@ Files currently added to other areas by Category (224110P) – owners, please ex
 | `api/sales/salesApi.ts`, `support/sales/salesData.ts` | SAL – Nethmal | list / delete sale (clean-up only) |
 | `ui/catalog/PlantDetailsPage.ts` | SHP – Dinushi | `visit()`, `category()` |
 
-**Test data:** the app has no reset endpoint. `@category` scenarios delete all **sales, plants and
-categories** before and after each scenario (`support/category/hooks.ts`), so every module's tests must
-create their own data and never rely on data left in the database.
+**Test data:** run the category suite against a test database. The original `@category` scenarios
+delete all sales, plants and categories before and after each scenario. The two `@concurrency`
+scenarios clean up the records they create, including after assertion failures.
 
 ## Running the tests
 
@@ -112,12 +113,66 @@ create their own data and never rely on data left in the database.
 | `npm test` | everything (headless) |
 | `npm run test:api` / `npm run test:ui` | all API / all UI features |
 | `npm run test:category` | Category features only |
+| `npm run test:category:concurrency` | Two API regression tests for simultaneous category writes |
 | `npm run test:dry` | dry run – checks every step has exactly one definition |
 | `npm run test:firefox` | everything in Firefox (needs Firefox installed) |
 | `npx cypress run --expose tags=@TC_API_CAT_013` | one scenario (or any tag expression) |
 | `npm run cy:open` | interactive runner |
+| `npm run test:record` | everything, recorded to Cypress Cloud (needs `CYPRESS_RECORD_KEY` in `.env`) |
+| `npm run test:ci` | what Jenkins runs: starts the app if it is not running, runs the tests, stops the app. Filter with `TEST_MODULE`, `TEST_LAYER`, `TEST_TAGS`, `TEST_BROWSER` variables; app log in `logs/app.log` |
 
 Cypress 16 note: tag filters and `dryRun` are passed with `--expose`, not `--env`.
+
+Run either concurrency case by appending `-- --expose tags=@BUG_CAT_003` or
+`-- --expose tags=@BUG_CAT_004` to `npm run test:category:concurrency`. The checks can fail when
+the writes overlap and the app saves an invalid hierarchy or a duplicate category.
+
+## Allure report
+
+Every `cypress run` writes fresh results to `allure-results/` (the previous run's results are cleared).
+Then, from the repo root (needs Java, which the app already needs):
+
+| Command | Does |
+|---|---|
+| `npm run report` | builds the HTML report and opens it in the browser |
+| `npm run report:generate` | builds the report into `allure-report/` only |
+| `npm run report:open` | opens an already built report |
+
+In the report, each scenario is named by its test case ID (e.g. `TC_API_CAT_001 – …`) and grouped by
+module and API/UI, with the Gherkin steps, every request and assertion, and a screenshot of a failure.
+Failed assertions are listed under **Product defects**, other errors under **Test defects**.
+Labels come from `support/common/hooks.ts`, using the feature's folder (`features/<api|ui>/<module>/`),
+so put your feature files in your module folder and tag scenarios with their ID – nothing else is needed.
+
+## Jenkins
+
+The pipeline is in [`Jenkinsfile`](Jenkinsfile). For each build it installs the packages, starts the app
+(port 8080, its own database `qa_training_app_ci`), runs Cypress and publishes the Allure report.
+
+| Build result | Meaning |
+|---|---|
+| 🟢 Success | every scenario passed |
+| 🟡 Unstable | some scenarios failed – app defects, open the **Allure Report** of the build |
+| 🔴 Failure | the tests could not run (app did not start, install failed, no scenario matched) |
+
+**Run Jenkins on your own PC** (needs the same Java, MySQL and Node as the tests – nothing else):
+
+1. Add `JENKINS_ADMIN_PASSWORD=<a password you choose>` to your `.env` (see `.env.example`).
+2. `npm run jenkins` – leave it running. The first start downloads Jenkins and its plugins (a few minutes).
+3. Open http://localhost:9090 and log in as `admin` with that password.
+4. Open the job **B22_IT_GROUP_04 – QA Training App tests**. Every GitHub branch that has a `Jenkinsfile`
+   appears in it and is built when it changes (GitHub is checked every 5 minutes; or click **Scan
+   Multibranch Pipeline Now**). Click a branch → **Build with Parameters** to run one module, API/UI,
+   tags or a browser.
+5. Stop Jenkins with `Ctrl+C`.
+
+Everything (login, plugins, credentials, Allure tool, job) is set up automatically from
+[`ci/jenkins/`](ci/jenkins/) – there is nothing to click through. The credentials are read from your
+`.env`; Jenkins keeps its data in `~/.jenkins-b22`. Jenkins listens on this PC only; to let others on
+the same network open it, start it with the variable `JENKINS_LISTEN=0.0.0.0`.
+
+**Your branch in Jenkins:** merge `main` (or the branch that has the `Jenkinsfile`) into your branch
+and push – Jenkins then builds it. The `TEST_MODULE` choice lists every module folder name.
 
 ## Naming
 

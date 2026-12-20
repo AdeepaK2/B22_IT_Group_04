@@ -37,7 +37,7 @@ export interface ApiRequestOptions {
   qs?: Record<string, string | number | boolean>;
 }
 
-export function apiRequest<T = unknown>(options: ApiRequestOptions): Cypress.Chainable<ApiResponse<T>> {
+export function apiHeaders(options: Pick<ApiRequestOptions, "token" | "body">): Record<string, string> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (options.token) {
     headers.Authorization = `Bearer ${options.token}`;
@@ -46,10 +46,14 @@ export function apiRequest<T = unknown>(options: ApiRequestOptions): Cypress.Cha
     headers["Content-Type"] = "application/json";
   }
 
+  return headers;
+}
+
+export function apiRequest<T = unknown>(options: ApiRequestOptions): Cypress.Chainable<ApiResponse<T>> {
   return cy.request<ApiBody<T>>({
     method: options.method,
     url: options.url,
-    headers,
+    headers: apiHeaders(options),
     body: options.body,
     qs: options.qs,
     // Negative tests expect 4xx codes: the step definition decides what is a failure.

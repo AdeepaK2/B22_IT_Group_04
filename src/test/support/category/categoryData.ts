@@ -5,6 +5,7 @@
 import { categoryApi, Category, CategoryRequest } from "../../api/category/categoryApi";
 import { ApiResponse, MAX_PAGE_SIZE, PageOf } from "../../api/common/apiClient";
 import { categoryIdAlias } from "../common/aliases";
+import { recordCreated } from "../common/createdRecords";
 import { deleteAllPlants } from "../plant/plantData";
 import { deleteAllSales } from "../sales/salesData";
 
@@ -39,6 +40,7 @@ export function createCategory(token: string, name: string, parentName: string):
             `HTTP ${response.status} – ${JSON.stringify(response.body)}`,
         );
       }
+      recordCreated("categories", response.body.data.id);
       cy.wrap(response.body.data.id, { log: false }).as(categoryIdAlias(name));
     });
 }

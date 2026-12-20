@@ -2,8 +2,27 @@ import { defineConfig } from "cypress";
 import createBundler from "@bahmutov/cypress-esbuild-preprocessor";
 import { addCucumberPreprocessorPlugin } from "@badeball/cypress-cucumber-preprocessor";
 import { createEsbuildPlugin } from "@badeball/cypress-cucumber-preprocessor/esbuild";
+import { Status } from "allure-js-commons";
+import { allureCypress } from "allure-cypress/reporter";
+import cypressOnFix from "cypress-on-fix";
+import { existsSync, rmSync } from "node:fs";
+import { release, type } from "node:os";
+import { CATEGORY_PATH, type CategoryPair } from "./src/test/api/category/categoryApi";
+
+const ALLURE_RESULTS = "allure-results";
+
+// Secrets live in the git-ignored .env (template: .env.example). Real environment
+// variables (e.g. Jenkins credentials) are kept, not overwritten by the file.
+if (existsSync(".env")) process.loadEnvFile(".env");
+
+function requiredEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`Missing ${name}: copy .env.example to .env and fill it in.`);
+  return value;
+}
 
 export default defineConfig({
+  projectId: 'gs4zz8',
   e2e: {
     baseUrl: "http://localhost:8080",
     specPattern: "src/test/features/**/*.feature",
@@ -14,19 +33,64 @@ export default defineConfig({
     viewportWidth: 1280,
     viewportHeight: 800,
 
+    // Adds "Run all specs" to the interactive runner (npm run cy:open) to run the whole suite at once.
+    experimentalRunAllSpecs: true,
+
     // Public values – read in tests with Cypress.expose("adminUser")
     expose: {
       adminUser: "admin",
       clientUser: "user",
     },
-    // Passwords – read in tests with cy.env(["adminPass"]) (Cypress 16 removed Cypress.env())
+    // Passwords (from .env) – read in tests with cy.env(["adminPass"]) (Cypress 16 removed Cypress.env())
     env: {
-      adminPass: "Admin@123",
-      clientPass: "User@123",
+      adminPass: requiredEnv("ADMIN_PASSWORD"),
+      clientPass: requiredEnv("CLIENT_PASSWORD"),
     },
 
-    async setupNodeEvents(on, config) {
+    async setupNodeEvents(cypressOn, config) {
+      // Cypress keeps only the last handler per event; the Cucumber and Allure plugins both
+      // need after:spec / after:run. cypress-on-fix lets every plugin's handler run.
+      const on = cypressOnFix(cypressOn);
       await addCucumberPreprocessorPlugin(on, config);
+
+      // Allure: one fresh result set per run (generate the report with npm run report).
+      on("before:run", () => rmSync(ALLURE_RESULTS, { recursive: true, force: true }));
+      allureCypress(on, config, {
+        resultsDir: ALLURE_RESULTS,
+        environmentInfo: {
+          "Base URL": config.baseUrl ?? "",
+          Cypress: config.version,
+          "Node.js": process.version,
+          OS: `${type()} ${release()}`,
+        },
+        // Assertion failures = the app broke a requirement; any other error = test/environment problem.
+        categories: [
+          {
+            name: "App not reachable",
+            messageRegex: "(?s).*(ECONNREFUSED|could not verify that this server is running).*",
+            matchedStatuses: [Status.BROKEN, Status.FAILED],
+          },
+          { name: "Product defects (requirement not met)", matchedStatuses: [Status.FAILED] },
+          { name: "Test defects (test code or environment)", matchedStatuses: [Status.BROKEN] },
+        ],
+      });
+      // cy.request commands run in sequence. Start both writes inside one Node task.
+      on("task", {
+        async "category:writeTogether"({ headers, writes }: CategoryPair) {
+          const base = new URL(CATEGORY_PATH, config.baseUrl!);
+          return Promise.all(
+            writes.map(async ({ id, body }) => {
+              const response = await fetch(id === undefined ? base : `${base}/${id}`, {
+                method: id === undefined ? "POST" : "PUT",
+                headers,
+                body: JSON.stringify(body),
+                signal: AbortSignal.timeout(config.responseTimeout),
+              });
+              return { status: response.status, body: await response.json() };
+            }),
+          );
+        },
+      });
       on("file:preprocessor", createBundler({ plugins: [createEsbuildPlugin(config)] }));
       return config;
     },

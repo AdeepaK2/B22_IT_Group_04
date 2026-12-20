@@ -20,3 +20,6 @@ cypress.env.json
 Thumbs.db
 .vscode/
 .idea/
+
+# App log written by npm run test:ci
+logs/
