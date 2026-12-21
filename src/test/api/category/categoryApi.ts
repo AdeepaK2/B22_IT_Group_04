@@ -25,7 +25,7 @@ export interface CategoryPair {
   writes: [CategoryWrite, CategoryWrite];
 }
 
-export type CategoryResult = { status: number; body: ApiBody<Category> };
+export type CategoryResult = { status: number; contentType: string | null; body: ApiBody<Category> };
 export type CategoryResults = [CategoryResult, CategoryResult];
 
 export const CATEGORY_PATH = "/api/admin/categories";

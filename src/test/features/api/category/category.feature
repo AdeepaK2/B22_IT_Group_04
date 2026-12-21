@@ -13,6 +13,7 @@ Feature: Category Management API
   Scenario: Admin can create a main category via API when a 4-character name is sent with parentId null
     When the admin creates a category named "Rose" with no parent
     Then the response status code should be 201
+    And the response content type should be "application/json"
     And the response should be successful with message "Category created successfully"
     And the returned category should have name "Rose" and no parent
     And the saved category should have name "Rose" and no parent
@@ -24,6 +25,7 @@ Feature: Category Management API
       | Indoor |        |
     When the admin creates a category named "Bromeliad" under "Indoor"
     Then the response status code should be 201
+    And the response content type should be "application/json"
     And the response should be successful with message "Category created successfully"
     And the returned category should have name "Bromeliad" and parent "Indoor"
     And the saved category should have name "Bromeliad" and parent "Indoor"
@@ -32,6 +34,7 @@ Feature: Category Management API
   Scenario: Admin cannot create a category via API when the name has 2 characters
     When the admin creates a category named "Ab" with no parent
     Then the response status code should be 400
+    And the response content type should be "application/json"
     And the response should fail with message "Validation failed"
     And the response error for "name" should be "Category name must be between 3 and 10 characters"
     And no category named "Ab" should exist
@@ -40,6 +43,7 @@ Feature: Category Management API
   Scenario: Admin cannot create a category via API when the name has 11 characters
     When the admin creates a category named "Bonsaiplant" with no parent
     Then the response status code should be 400
+    And the response content type should be "application/json"
     And the response should fail with message "Validation failed"
     And the response error for "name" should be "Category name must be between 3 and 10 characters"
     And no category named "Bonsaiplant" should exist
@@ -48,6 +52,7 @@ Feature: Category Management API
   Scenario: Admin can create a category via API when a 10-character name is sent with leading and trailing spaces
     When the admin creates a category named "   Evergreens   " with no parent
     Then the response status code should be 201
+    And the response content type should be "application/json"
     And the response should be successful with message "Category created successfully"
     And the returned category should have name "Evergreens" and no parent
     And the saved category should have name "Evergreens" and no parent
@@ -59,6 +64,7 @@ Feature: Category Management API
       | Indoor |        |
     When the admin creates a category named "indoor" with no parent
     Then the response status code should be 409
+    And the response content type should be "application/json"
     And the response should fail with message "Validation failed"
     And the response error for "name" should be "Category name already exists"
     And exactly one main category named "Indoor" should exist, ignoring letter case
@@ -71,6 +77,7 @@ Feature: Category Management API
       | Cactus | Indoor |
     When the admin creates a category named "Mini" under "Cactus"
     Then the response status code should be 400
+    And the response content type should be "application/json"
     And the response should fail with message "Validation failed"
     And the response error for "parentId" should be "Parent category must be a main category"
     And no category named "Mini" should exist
@@ -83,6 +90,7 @@ Feature: Category Management API
       | Aloes  | Indoor |
     When the admin updates category "Aloes" with name "Aloeaceae" and parent "Indoor"
     Then the response status code should be 200
+    And the response content type should be "application/json"
     And the response should be successful with message "Category updated successfully"
     And the returned category should have name "Aloeaceae" and parent "Indoor"
     And category "Aloes" should have name "Aloeaceae" and parent "Indoor"
@@ -94,6 +102,7 @@ Feature: Category Management API
       | Outdoor |        |
     When the admin updates category "Outdoor" with name "Outdoor" and parent "Outdoor"
     Then the response status code should be 400
+    And the response content type should be "application/json"
     And the response should fail with message "Validation failed"
     And the response error for "parentId" should be "A category cannot be its own parent"
     And category "Outdoor" should have name "Outdoor" and no parent
@@ -107,6 +116,7 @@ Feature: Category Management API
       | Cactus  | Indoor |
     When the admin updates category "Indoor" with name "Indoor" and parent "Outdoor"
     Then the response status code should be 400
+    And the response content type should be "application/json"
     And the response should fail with message "Validation failed"
     And the response error for "parentId" should be "A category with sub-categories cannot be moved under another category"
     And category "Indoor" should have name "Indoor" and no parent
@@ -119,6 +129,7 @@ Feature: Category Management API
       | Herbs  | Indoor |
     When the admin deletes category "Herbs"
     Then the response status code should be 200
+    And the response content type should be "application/json"
     And the response should be successful with message "Category deleted successfully"
     And the response should not contain data
     And fetching category "Herbs" should return status 404 with message "Category not found"
@@ -132,6 +143,7 @@ Feature: Category Management API
       | Lilies | Garden |
     When the admin deletes category "Garden"
     Then the response status code should be 409
+    And the response content type should be "application/json"
     And the response should fail with message "Category cannot be deleted because it has 2 sub-categories."
     And category "Garden" should have name "Garden" and no parent
     And category "Roses" should have name "Roses" and parent "Garden"
@@ -148,6 +160,7 @@ Feature: Category Management API
       | Ferns   | Indoor  |
     When the admin lists categories sorted by "parent" in "asc" order
     Then the response status code should be 200
+    And the response content type should be "application/json"
     And the response should be successful with message "Categories retrieved successfully"
     And the listed category names should be, in order:
       | name    |
@@ -168,6 +181,7 @@ Feature: Category Management API
       | Cactus  | Indoor |
     When the admin requests main categories excluding "Indoor"
     Then the response status code should be 200
+    And the response content type should be "application/json"
     And the response should be successful with message "Main categories retrieved successfully"
     And the main categories returned should be, in order:
       | name    |
@@ -179,5 +193,6 @@ Feature: Category Management API
     Given the client is authenticated with the API
     When the client tries to create a category named "Tropical" with no parent
     Then the response status code should be 403
+    And the response content type should be "application/json"
     And the response should fail with message "You do not have permission to access this resource"
     And no category named "Tropical" should exist
