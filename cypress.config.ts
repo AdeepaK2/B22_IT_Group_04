@@ -63,14 +63,15 @@ export default defineConfig({
           "Node.js": process.version,
           OS: `${type()} ${release()}`,
         },
-        // Assertion failures = the app broke a requirement; any other error = test/environment problem.
+        // A failed assertion is not automatically a product defect: the app, the test data, the expected
+        // result or the test code may be wrong, so it needs triage. Any other error = test/environment problem.
         categories: [
           {
             name: "App not reachable",
             messageRegex: "(?s).*(ECONNREFUSED|could not verify that this server is running).*",
             matchedStatuses: [Status.BROKEN, Status.FAILED],
           },
-          { name: "Product defects (requirement not met)", matchedStatuses: [Status.FAILED] },
+          { name: "Assertion failures — requires triage", matchedStatuses: [Status.FAILED] },
           { name: "Test defects (test code or environment)", matchedStatuses: [Status.BROKEN] },
         ],
       });
