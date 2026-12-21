@@ -1,8 +1,6 @@
 // Area: CAT – Category Management (owner: Adeepa, 224110P).
 // Step definitions for features/api/category/category.feature (TC_API_CAT_001 – 015).
 // When steps call the API client and alias the response; Then steps assert the exact SRS values.
-// Lecturer rule: no built-in/chained assertions on the request – capture the response, then validate
-// it separately with assert (Cypress equivalent of JUnit assertEquals).
 
 import { DataTable, Then, When } from "@badeball/cypress-cucumber-preprocessor";
 import { categoryApi, Category } from "../../../api/category/categoryApi";
