@@ -86,7 +86,11 @@ export default defineConfig({
                 body: JSON.stringify(body),
                 signal: AbortSignal.timeout(config.responseTimeout),
               });
-              return { status: response.status, body: await response.json() };
+              return {
+                status: response.status,
+                contentType: response.headers.get("content-type"),
+                body: await response.json(),
+              };
             }),
           );
         },

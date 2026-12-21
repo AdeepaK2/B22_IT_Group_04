@@ -4,8 +4,16 @@
 // first, then validated separately here with assert (the Cypress equivalent of JUnit assertEquals).
 
 import { Then } from "@badeball/cypress-cucumber-preprocessor";
-import { ApiBody } from "../../api/common/apiClient";
+import { ApiBody, mediaType } from "../../api/common/apiClient";
 import { lastResponse } from "../../support/common/aliases";
+
+Then("the response content type should be {string}", (expectedType: string) => {
+  lastResponse<ApiBody>().then((response) => {
+    const header = response.headers["content-type"];
+    assert.isDefined(header, "Content-Type response header");
+    assert.strictEqual(mediaType(header), expectedType, `Content-Type response header (raw: ${header})`);
+  });
+});
 
 Then("the response status code should be {int}", (expectedStatus: number) => {
   lastResponse<ApiBody>().then((response) => {

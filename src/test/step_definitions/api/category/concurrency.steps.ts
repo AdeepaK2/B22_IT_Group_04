@@ -2,12 +2,17 @@
 import { Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
 import { categoryApi, CategoryResults } from "../../../api/category/categoryApi";
 import { searchCatalog } from "../../../api/catalog/catalogApi";
+import { mediaType } from "../../../api/common/apiClient";
 import { categoryIdAlias, plantIdAlias } from "../../../support/common/aliases";
 import { ADMIN_TOKEN_ALIAS } from "../../../support/common/auth";
 import { recordCreated } from "../../../support/common/createdRecords";
 import { categoryPayload } from "../../../support/category/categoryData";
 
 const PAIR = "categoryWrites";
+
+function assertJsonContentTypes(pair: CategoryResults, label: string): void {
+  pair.forEach((r, i) => assert.strictEqual(mediaType(r.contentType), "application/json", `${label} #${i + 1} Content-Type`));
+}
 
 function inStock(name: string, id: number, categoryId?: number) {
   return searchCatalog(name, categoryId).then(({ status, body }) => {
@@ -69,6 +74,7 @@ Then(
             const detail = `BUG_CAT_003 | PUT ${statuses.join(" / ")} | ${hierarchy} | ` +
               `${plant} in stock: filtered=${filtered}, all=${all}`;
             assert.deepEqual([...statuses].sort(), [ok, rejected], detail);
+            assertJsonContentTypes(pair, "PUT");
             assert.deepEqual(pair.map((r) => r.body.success), [middleMoved, !middleMoved], detail);
             assert.strictEqual(m.parentId, middleMoved ? rootId : null, detail);
             assert.strictEqual(l.parentId, middleMoved ? originId : middleId, detail);
@@ -113,6 +119,7 @@ Then(
       const detail = `BUG_CAT_004 | POST ${statuses.join(" / ")} | ${name} under ${rows[0]?.parentName}: ` +
         `${body.data!.totalElements} saved, IDs ${ids.join(", ")}`;
       assert.deepEqual([...statuses].sort(), [ok, rejected], detail);
+      assertJsonContentTypes(pair, "POST");
       assert.strictEqual(body.data!.totalElements, 1, detail);
       assert.lengthOf(rows, 1, detail);
       assert.strictEqual(rows[0].name, name, detail);

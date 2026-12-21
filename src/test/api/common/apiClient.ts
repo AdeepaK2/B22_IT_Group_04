@@ -49,6 +49,15 @@ export function apiHeaders(options: Pick<ApiRequestOptions, "token" | "body">): 
   return headers;
 }
 
+/**
+ * Media type of a response's Content-Type header, without parameters such as "; charset=UTF-8"
+ * (e.g. "application/json"). Empty string when the header is missing. Parsing only – steps assert.
+ */
+export function mediaType(contentType: string | string[] | null | undefined): string {
+  const header = Array.isArray(contentType) ? contentType[0] : contentType;
+  return (header ?? "").split(";")[0].trim().toLowerCase();
+}
+
 export function apiRequest<T = unknown>(options: ApiRequestOptions): Cypress.Chainable<ApiResponse<T>> {
   return cy.request<ApiBody<T>>({
     method: options.method,
