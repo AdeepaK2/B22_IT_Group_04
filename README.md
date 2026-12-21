@@ -102,9 +102,14 @@ Files currently added to other areas by Category (224110P) – owners, please ex
 | `api/sales/salesApi.ts`, `support/sales/salesData.ts` | SAL – Nethmal | list / delete sale (clean-up only) |
 | `ui/catalog/PlantDetailsPage.ts` | SHP – Dinushi | `visit()`, `category()` |
 
-**Test data:** run the category suite against a test database. The original `@category` scenarios
-delete all sales, plants and categories before and after each scenario. The two `@concurrency`
-scenarios clean up the records they create, including after assertion failures.
+**Test data:** run the suite against a test database. The original `@category` and `@plant` scenarios
+delete all sales, plants and categories before and after each scenario (their checks need empty lists).
+The two `@concurrency` scenarios clean up only the records they create, including after assertion failures.
+
+**Every module must create its own data – never rely on the app's seeded plants, categories or sales.**
+Category and Plant wipe them, so a test that expects seeded data passes or fails depending on which
+feature ran before it. Build your preconditions with the shared steps in `step_definitions/common/test-data.steps.ts`
+(`the following categories exist:`, `the following plants exist:`, `plant … belongs to category …`).
 
 ## Running the tests
 
@@ -205,4 +210,4 @@ Tag each scenario with its area and test case ID, e.g. `@category @TC_API_CAT_00
 ## Branches
 
 - `main` holds the shared structure.
-- Each member works on **their own branch** (e.g. `adeepa-category`) and **never deletes it**.
+- Each member works on **their own branch**, named `<index>-<area>` (e.g. `224110P-category`), and **never deletes it**.

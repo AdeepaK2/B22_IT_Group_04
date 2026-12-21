@@ -1,3 +1,4 @@
+// Area: SHARED (all modules). Records created during a scenario, so clean-up removes only those.
 // Track successful inserts explicitly. Mocha can retain aliases from earlier scenarios.
 export interface CreatedRecords {
   plants: number[];

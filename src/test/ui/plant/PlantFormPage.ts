@@ -6,7 +6,8 @@ export type PlantField = "name" | "category" | "price" | "quantity";
 
 class PlantFormPage {
   readonly addPath = "/admin/plants/add";
-  private readonly form = '[data-testid="plant-form"]';
+  /** Matches only once the form is shown, so cy.get() waits for it without an assertion here. */
+  private readonly loadedForm = '[data-testid="plant-form"]:visible';
   private readonly nameInput = '[data-testid="plant-name"]';
   private readonly categorySelect = '[data-testid="plant-category"]';
   private readonly priceInput = '[data-testid="plant-price"]';
@@ -20,12 +21,12 @@ class PlantFormPage {
   /** The form is shown only after its data has loaded. */
   visitAdd(): void {
     cy.visit(this.addPath);
-    cy.get(this.form).should("be.visible");
+    cy.get(this.loadedForm);
   }
 
   visitEdit(id: number): void {
     cy.visit(this.editPath(id));
-    cy.get(this.form).should("be.visible");
+    cy.get(this.loadedForm);
   }
 
   private replaceText(locator: string, value: string): void {
