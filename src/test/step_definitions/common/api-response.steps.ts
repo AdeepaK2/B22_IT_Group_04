@@ -1,7 +1,5 @@
 // Area: SHARED (all modules). Generic checks on the last API response (aliased as @response).
 // Every module's When step stores its response with .as("response") and reuses these Then steps.
-// Lecturer's rule: no built-in / chained assertions on the request – the response is captured
-// first, then validated separately here with assert (the Cypress equivalent of JUnit assertEquals).
 
 import { Then } from "@badeball/cypress-cucumber-preprocessor";
 import { ApiBody, mediaType } from "../../api/common/apiClient";
