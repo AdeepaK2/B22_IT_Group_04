@@ -210,7 +210,9 @@ Then, from the repo root (needs Java, which the app already needs):
 
 In the report, each scenario is named by its test case ID (e.g. `TC_API_CAT_001 – …`) and grouped by
 module and API/UI, with the Gherkin steps, every request and assertion, and a screenshot of a failure.
-Failed assertions are listed under **Product defects**, other errors under **Test defects**.
+Failed assertions are listed under **Assertion failures — requires triage**: a failed assertion can come
+from a product defect, wrong test data, a wrong expected result or a test code defect, so check each one
+before raising a bug. Other errors are listed under **Test defects**.
 Labels come from `support/common/hooks.ts`, using the feature's folder (`features/<api|ui>/<module>/`),
 so put your feature files in your module folder and tag scenarios with their ID – nothing else is needed.
 
