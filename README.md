@@ -113,24 +113,89 @@ feature ran before it. Build your preconditions with the shared steps in `step_d
 
 ## Running the tests
 
+Start the app first (step 4 above), then run any command below from the repo root.
+They work in PowerShell, Command Prompt and Git Bash.
+
+**Passing options through npm:** anything after `--` goes to Cypress. `npm run test:category --browser chrome`
+does **not** work (npm keeps the option); `npm run test:category -- --browser chrome` does.
+
+### The whole suite
+
 | Command | Runs |
 |---|---|
-| `npm test` | everything (headless) |
-| `npm run test:api` / `npm run test:ui` | all API / all UI features |
-| `npm run test:category` | Category features only |
-| `npm run test:category:concurrency` | Two API regression tests for simultaneous category writes |
-| `npm run test:dry` | dry run – checks every step has exactly one definition |
-| `npm run test:firefox` | everything in Firefox (needs Firefox installed) |
-| `npx cypress run --expose tags=@TC_API_CAT_013` | one scenario (or any tag expression) |
-| `npm run cy:open` | interactive runner |
-| `npm run test:record` | everything, recorded to Cypress Cloud (needs `CYPRESS_RECORD_KEY` in `.env`) |
-| `npm run test:ci` | what Jenkins runs: starts the app if it is not running, runs the tests, stops the app. Filter with `TEST_MODULE`, `TEST_LAYER`, `TEST_TAGS`, `TEST_BROWSER` variables; app log in `logs/app.log` |
+| `npm test` | every feature, API and UI, headless |
+| `npm run test:api` | all API features |
+| `npm run test:ui` | all UI features |
+| `npm run cy:open` | interactive runner – pick a browser, click a feature or **Run N specs** |
 
+### One module (area)
+
+Replace `<module>` with the folder name: `admin`, `category`, `plant`, `sales`, `client-auth`, `catalog`.
+
+| Command | Runs |
+|---|---|
+| `npm test -- --spec "src/test/features/**/<module>/*.feature"` | that module's API and UI features |
+| `npm test -- --spec "src/test/features/api/<module>/*.feature"` | that module's API features only |
+| `npm test -- --spec "src/test/features/ui/<module>/*.feature"` | that module's UI features only |
+| `npm run test:category` | shortcut for Category (API, UI and concurrency) |
+| `npm run test:category:concurrency` | the two Category concurrency regressions only |
+
+Example: `npm test -- --spec "src/test/features/**/plant/*.feature"`
+
+### One test case, or a group of tags
+
+Every scenario is tagged with its test case ID (`@TC_API_CAT_001`) or bug ID (`@BUG_CAT_003`).
+
+| Command | Runs |
+|---|---|
+| `npm test -- --expose tags=@TC_API_CAT_013` | one test case |
+| `npm test -- --expose tags=@BUG_CAT_004` | one bug regression |
+| `npm test -- --expose "tags=@TC_UI_CAT_001 or @TC_UI_CAT_002"` | a few test cases |
+| `npm test -- --expose "tags=@category and not @concurrency"` | Category without the concurrency checks |
+
+Only the features that contain a matching tag are opened, so these stay fast.
 Cypress 16 note: tag filters and `dryRun` are passed with `--expose`, not `--env`.
 
-Run either concurrency case by appending `-- --expose tags=@BUG_CAT_003` or
-`-- --expose tags=@BUG_CAT_004` to `npm run test:category:concurrency`. The checks can fail when
-the writes overlap and the app saves an invalid hierarchy or a duplicate category.
+### Browser
+
+| Command | Runs in |
+|---|---|
+| `npm run test:firefox` | Firefox – everything (Firefox must be installed) |
+| `npm run test:category -- --browser firefox` | Firefox – any other command, same pattern |
+| `npm test -- --browser chrome` | Chrome |
+| `npm test -- --headed` | opens the browser window so you can watch (default browser) |
+
+The Browser line at the top of the run output shows which browser was actually used.
+Without `--browser` Cypress uses Electron (works, but Cypress marks it deprecated).
+
+### Checks and other runs
+
+| Command | Does |
+|---|---|
+| `npm run test:dry` | dry run – checks every step has exactly one definition, runs nothing |
+| `npm run test:ci` | what Jenkins runs: starts the app if it is not running, runs the tests, stops the app; app log in `logs/app.log` |
+| `npm run test:record` | everything, recorded to Cypress Cloud (needs `CYPRESS_RECORD_KEY` in `.env`) |
+
+`npm run test:ci` takes the same filters as the Jenkins build, as environment variables:
+`TEST_MODULE` (folder name), `TEST_LAYER` (`api` / `ui`), `TEST_TAGS`, `TEST_BROWSER`.
+
+```powershell
+# PowerShell
+$env:TEST_MODULE="category"; $env:TEST_LAYER="api"; npm run test:ci
+```
+```bash
+# Git Bash
+TEST_MODULE=category TEST_LAYER=api npm run test:ci
+```
+(PowerShell keeps these variables until you close the window – `Remove-Item Env:TEST_*` clears them.)
+
+### After a run
+
+- Pass/fail table at the end of the output; screenshots of failures in `cypress/screenshots/`.
+- `npm run report` builds and opens the Allure report (see below).
+- The two `@BUG_CAT_` scenarios are **expected to fail**: they reproduce reported bugs
+  (both writes succeed when they overlap, giving a third category level or a duplicate category).
+  Any other failure is new and needs checking.
 
 ## Allure report
 
