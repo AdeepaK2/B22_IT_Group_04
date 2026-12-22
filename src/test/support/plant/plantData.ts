@@ -3,10 +3,10 @@
 // Price/stock overrides and setPlantStock() added by 224065F (Sales) for stock preconditions.
 // Extend THIS file – do not create another plant data helper.
 
-import { MAX_PAGE_SIZE } from "../../api/common/apiClient";
-import { plantApi, PlantRequest } from "../../api/plant/plantApi";
-import { plantIdAlias } from "../common/aliases";
-import { recordCreated } from "../common/createdRecords";
+import { MAX_PAGE_SIZE } from "@api/common/apiClient";
+import { plantApi, PlantRequest } from "@api/plant/plantApi";
+import { plantIdAlias } from "@support/common/aliases";
+import { recordCreated } from "@support/common/createdRecords";
 
 /** JSON template for plant requests; the single place this path is written. */
 export const PLANT_PAYLOAD = "payloads/plant/plant.json";

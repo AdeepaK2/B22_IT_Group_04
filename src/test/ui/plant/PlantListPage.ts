@@ -2,7 +2,7 @@
 // Page Object for /admin/plants (SRS 6.4.1). visit, stock and edit are shared with the Sales tests.
 // Locators are private; actions and element getters are public; no assertions here.
 
-import { confirmDialog } from "../common/ConfirmDialog";
+import { confirmDialog } from "@ui/common/ConfirmDialog";
 
 class PlantListPage {
   readonly path = "/admin/plants";
