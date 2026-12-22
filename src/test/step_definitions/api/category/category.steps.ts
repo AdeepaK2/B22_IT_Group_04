@@ -1,17 +1,19 @@
 // Area: CAT – Category Management (owner: Adeepa, 224110P).
 // Step definitions for features/api/category/category.feature (TC_API_CAT_001 – 015).
 // When steps call the API client and alias the response; Then steps assert the exact SRS values.
-// Lecturer rule: no built-in/chained assertions on the request – capture the response, then validate
-// it separately with assert (Cypress equivalent of JUnit assertEquals).
 
 import { DataTable, Then, When } from "@badeball/cypress-cucumber-preprocessor";
-import { categoryApi, Category } from "../../../api/category/categoryApi";
-import { ApiBody, MAX_PAGE_SIZE, PageOf } from "../../../api/common/apiClient";
-import { lastResponse, RESPONSE_ALIAS } from "../../../support/common/aliases";
-import { adminToken, clientToken } from "../../../support/common/auth";
-import { categoryIdOf, categoryPayload } from "../../../support/category/categoryData";
+import { categoryApi, Category } from "@api/category/categoryApi";
+import { ApiBody, ApiResponse, MAX_PAGE_SIZE, mediaType, PageOf } from "@api/common/apiClient";
+import { lastResponse, RESPONSE_ALIAS } from "@support/common/aliases";
+import { adminToken, clientToken } from "@support/common/auth";
+import { categoryIdOf, categoryPayload } from "@support/category/categoryData";
 
 // ---- helpers (assertions stay in this step layer) -------------------------------------------
+
+function assertJsonContentType(response: ApiResponse, label: string): void {
+  assert.strictEqual(mediaType(response.headers["content-type"]), "application/json", `${label} Content-Type`);
+}
 
 function assertCategory(actual: Category | undefined, label: string, name: string, parentId: number | null): void {
   assert.isObject(actual, label);
@@ -33,6 +35,7 @@ function fetchCategory(id: number): Cypress.Chainable<Category> {
     .then((token) => categoryApi.getById(token, id))
     .then((response) => {
       assert.strictEqual(response.status, 200, `HTTP status of follow-up GET /api/admin/categories/${id}`);
+      assertJsonContentType(response, "follow-up GET");
       assert.strictEqual(response.body.success, true, "follow-up GET 'success' flag");
       assert.strictEqual(response.body.data?.id, id, "follow-up GET data.id");
       return response.body.data as Category;
@@ -51,6 +54,7 @@ function categoriesMatching(search: string): Cypress.Chainable<Category[]> {
     .then((token) => categoryApi.list(token, { search, size: MAX_PAGE_SIZE }))
     .then((response) => {
       assert.strictEqual(response.status, 200, `HTTP status of GET /api/admin/categories?search=${search}`);
+      assertJsonContentType(response, "list");
       assert.strictEqual(response.body.success, true, "list 'success' flag");
       const page = response.body.data as PageOf<Category>;
       // All matching records fit on this one page, so no page is left uninspected.
@@ -159,6 +163,7 @@ Then(
         .then((id) => categoryApi.getById(token, id))
         .then((response) => {
           assert.strictEqual(response.status, expectedStatus, `HTTP status of GET for category "${category}"`);
+          assertJsonContentType(response, `GET for category "${category}"`);
           assert.strictEqual(response.body.success, false, "response 'success' flag");
           assert.strictEqual(response.body.message, expectedMessage, "response 'message'");
         });

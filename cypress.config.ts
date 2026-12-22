@@ -1,30 +1,36 @@
 import { defineConfig } from "cypress";
-import { existsSync, readFileSync } from "fs";
-import path from "path";
 import createBundler from "@bahmutov/cypress-esbuild-preprocessor";
 import { addCucumberPreprocessorPlugin } from "@badeball/cypress-cucumber-preprocessor";
 import { createEsbuildPlugin } from "@badeball/cypress-cucumber-preprocessor/esbuild";
+import { Status, type TestOrStepResult } from "allure-js-commons";
+import { allureCypress } from "allure-cypress/reporter";
+import cypressOnFix from "cypress-on-fix";
+import { existsSync, rmSync } from "node:fs";
+import { release, type } from "node:os";
+import { CATEGORY_PATH, type CategoryPair } from "./src/test/api/category/categoryApi";
 import { registerSalesTasks } from "./src/test/support/sales/salesTasks";
 
-/**
- * Reads KEY=value lines from the repo-root .env (git-ignored, template: .env.example) into process.env.
- * Variables that are already set win, so Jenkins credentials are never overridden by a file.
- */
-function loadDotEnv(file: string): void {
-  if (!existsSync(file)) {
-    return;
-  }
-  for (const line of readFileSync(file, "utf8").split(/\r?\n/)) {
-    const match = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);
-    if (match && process.env[match[1]] === undefined) {
-      process.env[match[1]] = match[2].replace(/^(["'])(.*)\1$/, "$2");
-    }
-  }
+const ALLURE_RESULTS = "allure-results";
+
+// Cypress can attach the last yielded value (including login tokens) even to custom logs.
+// Keep step names and assertions, but omit raw request and response objects from the report.
+function omitCommandPayloads(result: TestOrStepResult): void {
+  result.parameters = result.parameters.filter(({ name }) => name !== "Request" && name !== "Yielded");
+  result.steps.forEach(omitCommandPayloads);
 }
 
-loadDotEnv(path.resolve(__dirname, ".env"));
+// Secrets live in the git-ignored .env (template: .env.example). Real environment
+// variables (e.g. Jenkins credentials) are kept, not overwritten by the file.
+if (existsSync(".env")) process.loadEnvFile(".env");
+
+function requiredEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`Missing ${name}: copy .env.example to .env and fill it in.`);
+  return value;
+}
 
 export default defineConfig({
+  projectId: 'gs4zz8',
   e2e: {
     baseUrl: "http://localhost:8080",
     specPattern: "src/test/features/**/*.feature",
@@ -35,21 +41,71 @@ export default defineConfig({
     viewportWidth: 1280,
     viewportHeight: 800,
 
+    // Adds "Run all specs" to the interactive runner (npm run cy:open) to run the whole suite at once.
+    experimentalRunAllSpecs: true,
+
     // Public values – read in tests with Cypress.expose("adminUser")
     expose: {
       adminUser: "admin",
       clientUser: "user",
     },
-    // Passwords – read in tests with cy.env(["adminPass"]) (Cypress 16 removed Cypress.env())
+    // Passwords (from .env) – read in tests with cy.env(["adminPass"]) (Cypress 16 removed Cypress.env())
     env: {
-      adminPass: process.env.ADMIN_PASSWORD || "Admin@123",
-      clientPass: process.env.CLIENT_PASSWORD || "User@123",
+      adminPass: requiredEnv("ADMIN_PASSWORD"),
+      clientPass: requiredEnv("CLIENT_PASSWORD"),
     },
 
-    async setupNodeEvents(on, config) {
+    async setupNodeEvents(cypressOn, config) {
+      // Cypress keeps only the last handler per event; the Cucumber and Allure plugins both
+      // need after:spec / after:run. cypress-on-fix lets every plugin's handler run.
+      const on = cypressOnFix(cypressOn);
       await addCucumberPreprocessorPlugin(on, config);
+
+      // Allure: one fresh result set per run (generate the report with npm run report).
+      on("before:run", () => rmSync(ALLURE_RESULTS, { recursive: true, force: true }));
+      allureCypress(on, config, {
+        resultsDir: ALLURE_RESULTS,
+        listeners: [{ beforeTestResultWrite: omitCommandPayloads }],
+        environmentInfo: {
+          "Base URL": config.baseUrl ?? "",
+          Cypress: config.version,
+          "Node.js": process.version,
+          OS: `${type()} ${release()}`,
+        },
+        // A failed assertion is not automatically a product defect: the app, the test data, the expected
+        // result or the test code may be wrong, so it needs triage. Any other error = test/environment problem.
+        categories: [
+          {
+            name: "App not reachable",
+            messageRegex: "(?s).*(ECONNREFUSED|could not verify that this server is running).*",
+            matchedStatuses: [Status.BROKEN, Status.FAILED],
+          },
+          { name: "Assertion failures — requires triage", matchedStatuses: [Status.FAILED] },
+          { name: "Test defects (test code or environment)", matchedStatuses: [Status.BROKEN] },
+        ],
+      });
+      // cy.request commands run in sequence. Start both writes inside one Node task.
+      on("task", {
+        async "category:writeTogether"({ headers, writes }: CategoryPair) {
+          const base = new URL(CATEGORY_PATH, config.baseUrl!);
+          return Promise.all(
+            writes.map(async ({ id, body }) => {
+              const response = await fetch(id === undefined ? base : `${base}/${id}`, {
+                method: id === undefined ? "POST" : "PUT",
+                headers,
+                body: JSON.stringify(body),
+                signal: AbortSignal.timeout(config.responseTimeout),
+              });
+              return {
+                status: response.status,
+                contentType: response.headers.get("content-type"),
+                body: await response.json(),
+              };
+            }),
+          );
+        },
+      });
       on("file:preprocessor", createBundler({ plugins: [createEsbuildPlugin(config)] }));
-      // Sales (224065F): dated sale fixtures in the test database and simultaneous requests.
       registerSalesTasks(on, config);
       return config;
     },

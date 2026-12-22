@@ -28,6 +28,7 @@ Feature: Sales Management API
       | Areca Palm  | 3        | Admin     |
     When the admin lists sales with the default query
     Then the response status code should be 200
+    And the response content type should be "application/json"
     And the response should be successful with message "Sales retrieved successfully"
     And the sales page should report page 1, size 10, 3 sales in total and 1 page
     And the listed sales should be, in order:
@@ -52,6 +53,7 @@ Feature: Sales Management API
       | soldFrom | 2026-11-16 |
       | soldTo   | 2026-11-17 |
     Then the response status code should be 200
+    And the response content type should be "application/json"
     And the response should be successful with message "Sales retrieved successfully"
     And the listed sales should be, in order:
       | sale | sold date            |
@@ -65,6 +67,7 @@ Feature: Sales Management API
       | soldFrom | 2026-11-20 |
       | soldTo   | 2026-11-19 |
     Then the response status code should be 400
+    And the response content type should be "application/json"
     And the response should fail with message "soldFrom must be on or before soldTo"
     And the response should not contain data
     And the response should not contain errors
@@ -88,6 +91,7 @@ Feature: Sales Management API
       | soldFrom     | 2026-11-17 |
       | soldTo       | 2026-11-17 |
     Then the response status code should be 200
+    And the response content type should be "application/json"
     And the response should be successful with message "Sales retrieved successfully"
     And the listed sales should be, in order:
       | sale           | plant       | customer type |
@@ -109,7 +113,7 @@ Feature: Sales Management API
       | size    | 2        |
       | sortBy  | quantity |
       | sortDir | asc      |
-    Then every sales page response should have status code 200 and message "Sales retrieved successfully"
+    Then every sales page response should have content type "application/json", status code 200 and message "Sales retrieved successfully"
     And the sales pages should contain, in order:
       | page | sales  | quantities |
       | 1    | Q1, Q2 | 1, 2       |
@@ -127,6 +131,7 @@ Feature: Sales Management API
       | Snake Plant | Palms    | 7.25  | 2        |
     When the admin requests the in-stock plants for the sale dropdown
     Then the response status code should be 200
+    And the response content type should be "application/json"
     And the response should be successful with message "In-stock plants retrieved successfully"
     And the in-stock plants should be, in order:
       | name        | price | quantity | label                  |
@@ -142,6 +147,7 @@ Feature: Sales Management API
     And the admin has recorded the number of sales matching "Snake Plant"
     When the admin sells 1 unit of "Snake Plant"
     Then the response status code should be 201
+    And the response content type should be "application/json"
     And the response should be successful with message "Sale completed successfully"
     And the returned sale should be a new Admin sale of 1 "Snake Plant" at unit price 7.25 and total 7.25
     And plant "Snake Plant" should have stock 4
@@ -159,6 +165,7 @@ Feature: Sales Management API
     And the admin has recorded the stock of plant "Snake Plant"
     When the admin submits a sale with an empty body
     Then the response status code should be 400
+    And the response content type should be "application/json"
     And the response should fail with message "Validation failed"
     And the response error for "plantId" should be "Plant is required"
     And the response error for "quantity" should be "Quantity is required"
@@ -177,6 +184,7 @@ Feature: Sales Management API
     And the admin has picked a positive plant ID that does not exist
     When the admin sells 1 unit of the plant with that ID
     Then the response status code should be 400
+    And the response content type should be "application/json"
     And the response should fail with message "Validation failed"
     And the response error for "plantId" should be "Plant not found"
     And the number of sales should be the recorded number
@@ -189,12 +197,14 @@ Feature: Sales Management API
     And the admin has recorded the number of sales
     When the admin sells 0 units of "Snake Plant"
     Then the response status code should be 400
+    And the response content type should be "application/json"
     And the response should fail with message "Validation failed"
     And the response error for "quantity" should be "Quantity must be greater than 0"
     And plant "Snake Plant" should have stock 5
     And the number of sales should be the recorded number
     When the admin sells -1 units of "Snake Plant"
     Then the response status code should be 400
+    And the response content type should be "application/json"
     And the response should fail with message "Validation failed"
     And the response error for "quantity" should be "Quantity must be greater than 0"
     And plant "Snake Plant" should have stock 5
@@ -208,12 +218,13 @@ Feature: Sales Management API
     And the admin has recorded the number of sales
     When the admin sells 6 units of "Snake Plant"
     Then the response status code should be 400
+    And the response content type should be "application/json"
     And the response should fail with message "Validation failed"
     And the response error for "quantity" should be "Only 5 items available in stock"
     And plant "Snake Plant" should have stock 5
     And the number of sales should be the recorded number
 
-  @sales @TC_API_SALES_012
+  @sales @concurrency @TC_API_SALES_012
   Scenario: Exactly one sale succeeds when Admin and Client request the last unit at the same time
     Given the client "api_buyer" is authenticated with the API
     And the following plants exist:
@@ -222,7 +233,8 @@ Feature: Sales Management API
     And the admin has recorded the number of sales matching "Clover"
     And the client has recorded the number of their purchases
     When the admin and the client both try to buy the last unit of "Clover" at the same time
-    Then exactly one of the two requests should succeed with status code 201
+    Then both sale requests should return content type "application/json"
+    And exactly one of the two requests should succeed with status code 201
     And the winning request should be successful with message "Sale completed successfully" for the admin or "Purchase completed successfully." for the client
     And the other request should fail with status code 409 and message "This plant is out of stock"
     And plant "Clover" should have stock 0
@@ -238,6 +250,7 @@ Feature: Sales Management API
     And the admin has recorded the number of sales
     When the client tries to sell 1 unit of "Snake Plant" through the Admin sales API
     Then the response status code should be 403
+    And the response content type should be "application/json"
     And the response should fail with message "You do not have permission to access this resource"
     And the number of sales should be the recorded number
     And plant "Snake Plant" should have stock 5
@@ -253,9 +266,11 @@ Feature: Sales Management API
       | Monstera purchase | Monstera    | 2        | api_buyer |
       | Other purchase    | Snake Plant | 1        | api_buyer |
     And plant "Monstera" has stock 3
+    And plant "Monstera" should have stock 3
     And Admin Sales lists sale "Monstera purchase" as a Client sale that also appears in the purchases of "api_buyer"
     When the admin deletes sale "Monstera purchase"
     Then the response status code should be 200
+    And the response content type should be "application/json"
     And the response should be successful with message "Sale deleted successfully"
     And the response should not contain data
     And sale "Monstera purchase" should not be listed in any page of Admin sales matching "Monstera"
@@ -274,6 +289,7 @@ Feature: Sales Management API
     And sale "Deleted sale" has already been deleted once, restoring plant "Snake Plant" to stock 5
     When the admin deletes sale "Deleted sale"
     Then the response status code should be 404
+    And the response content type should be "application/json"
     And the response should fail with message "Sale not found"
     And sale "Deleted sale" should not be listed in any page of Admin sales matching "Snake Plant"
     And plant "Snake Plant" should have stock 5

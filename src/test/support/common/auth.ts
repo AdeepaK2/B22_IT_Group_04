@@ -36,11 +36,11 @@ export function loginAsClient(): Cypress.Chainable<LoginData> {
 }
 
 export function adminToken(): Cypress.Chainable<string> {
-  return cy.get<string>(`@${ADMIN_TOKEN_ALIAS}`);
+  return cy.get<string>(`@${ADMIN_TOKEN_ALIAS}`, { log: false });
 }
 
 export function clientToken(): Cypress.Chainable<string> {
-  return cy.get<string>(`@${CLIENT_TOKEN_ALIAS}`);
+  return cy.get<string>(`@${CLIENT_TOKEN_ALIAS}`, { log: false });
 }
 
 /**

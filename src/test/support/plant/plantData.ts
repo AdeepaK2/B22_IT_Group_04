@@ -1,4 +1,4 @@
-// Area: PLT – Plant Management (owner: Renulucshmi).
+// Area: PLT – Plant Management (owner: Prakasan.R, 224152U).
 // Minimal helpers added by 224110P (Category) for "plant X belongs to category Y" and for clean-up.
 // Price/stock overrides and setPlantStock() added by 224065F (Sales) for stock preconditions.
 // Extend THIS file – do not create another plant data helper.
@@ -6,8 +6,10 @@
 import { MAX_PAGE_SIZE } from "../../api/common/apiClient";
 import { plantApi, PlantRequest } from "../../api/plant/plantApi";
 import { plantIdAlias } from "../common/aliases";
+import { recordCreated } from "../common/createdRecords";
 
-const PLANT_PAYLOAD = "payloads/plant/plant.json";
+/** JSON template for plant requests; the single place this path is written. */
+export const PLANT_PAYLOAD = "payloads/plant/plant.json";
 
 /** Values that replace the template's price / quantity, e.g. { price: 7.25, quantity: 5 }. */
 export type PlantOverrides = Partial<Pick<PlantRequest, "price" | "quantity">>;
@@ -22,6 +24,7 @@ export function createPlant(token: string, name: string, categoryId: number, ove
           `Precondition failed: could not create plant "${name}": HTTP ${response.status} – ${JSON.stringify(response.body)}`,
         );
       }
+      recordCreated("plants", response.body.data.id);
       cy.wrap(response.body.data.id, { log: false }).as(plantIdAlias(name));
     });
 }

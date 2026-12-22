@@ -4,14 +4,22 @@
   "description": "IS4600 IT Quality Assurance – Group 04 test automation for the **QA Training App** (SRS v2.2). Stack: **Cucumber (BDD) + Cypress**, API and UI tests, Allure report, Jenkins pipeline.",
   "main": "index.js",
   "scripts": {
-    "cy:open": "cypress open",
-    "test": "cypress run",
-    "test:api": "cypress run --spec \"src/test/features/api/**/*.feature\"",
-    "test:ui": "cypress run --spec \"src/test/features/ui/**/*.feature\"",
-    "test:category": "cypress run --spec \"src/test/features/**/category/*.feature\"",
-    "test:sales": "cypress run --spec \"src/test/features/**/sales/*.feature\"",
-    "test:dry": "cypress run --expose dryRun=true",
-    "test:firefox": "cypress run --browser firefox"
+    "cy:open": "node node_modules/cypress/bin/cypress open",
+    "test": "node node_modules/cypress/bin/cypress run",
+    "test:api": "node node_modules/cypress/bin/cypress run --spec \"src/test/features/api/**/*.feature\"",
+    "test:ui": "node node_modules/cypress/bin/cypress run --spec \"src/test/features/ui/**/*.feature\"",
+    "test:category": "node node_modules/cypress/bin/cypress run --spec \"src/test/features/**/category/*.feature\"",
+    "test:category:concurrency": "node node_modules/cypress/bin/cypress run --spec src/test/features/api/category/concurrency.feature",
+    "test:sales": "node node_modules/cypress/bin/cypress run --spec \"src/test/features/**/sales/*.feature\"",
+    "test:dry": "node node_modules/cypress/bin/cypress run --expose dryRun=true",
+    "test:firefox": "node node_modules/cypress/bin/cypress run --browser firefox",
+    "test:record": "node --env-file-if-exists=.env node_modules/cypress/bin/cypress run --record",
+    "test:ci": "node scripts/ci-run.mjs",
+    "jenkins": "node scripts/jenkins.mjs",
+    "report": "npm run report:generate && npm run report:open",
+    "report:generate": "java -cp \"node_modules/allure-commandline/dist/lib/*\" io.qameta.allure.CommandLine generate allure-results --clean -o allure-report",
+    "report:open": "java -cp \"node_modules/allure-commandline/dist/lib/*\" io.qameta.allure.CommandLine open allure-report",
+    "report:single": "java -cp \"node_modules/allure-commandline/dist/lib/*\" io.qameta.allure.CommandLine generate allure-results --single-file --clean -o reports/allure"
   },
   "repository": {
     "type": "git",
@@ -36,7 +44,12 @@
   "devDependencies": {
     "@badeball/cypress-cucumber-preprocessor": "^28.0.1",
     "@bahmutov/cypress-esbuild-preprocessor": "^2.2.8",
+    "@types/node": "^24.19.4",
+    "allure-commandline": "^2.46.2",
+    "allure-cypress": "^3.16.0",
+    "allure-js-commons": "^3.16.0",
     "cypress": "^16.5.0",
+    "cypress-on-fix": "^1.1.0",
     "esbuild": "^0.28.2",
     "mysql2": "^3.26.6",
     "typescript": "^7.0.2"

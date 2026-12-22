@@ -5,13 +5,14 @@
 // it separately with assert (Cypress equivalent of JUnit assertEquals).
 
 import { DataTable, Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
-import { purchaseApi } from "../../../api/catalog/purchaseApi";
-import { ApiBody, MAX_PAGE_SIZE, PageOf } from "../../../api/common/apiClient";
-import { plantApi, PlantOption } from "../../../api/plant/plantApi";
-import { CustomerType, Sale, SaleListQuery, salesApi } from "../../../api/sales/salesApi";
-import { lastResponse, RESPONSE_ALIAS } from "../../../support/common/aliases";
-import { adminToken, clientToken } from "../../../support/common/auth";
-import { plantIdOf } from "../../../support/plant/plantData";
+import { stockOf } from "../../common/test-data.steps";
+import { purchaseApi } from "@api/catalog/purchaseApi";
+import { ApiBody, MAX_PAGE_SIZE, mediaType, PageOf } from "@api/common/apiClient";
+import { plantApi, PlantOption } from "@api/plant/plantApi";
+import { CustomerType, Sale, SaleListQuery, salesApi } from "@api/sales/salesApi";
+import { lastResponse, RESPONSE_ALIAS } from "@support/common/aliases";
+import { adminToken, clientToken } from "@support/common/auth";
+import { plantIdOf } from "@support/plant/plantData";
 import {
   ADMIN_CUSTOMER,
   allPurchases,
@@ -28,9 +29,9 @@ import {
   salesOf,
   saleWithId,
   SaleRecord,
-} from "../../../support/sales/salesData";
+} from "@support/sales/salesData";
 // Types only: salesTasks.ts runs in Node and must never be bundled into the browser.
-import type { TogetherRequest, TogetherResponse } from "../../../support/sales/salesTasks";
+import type { TogetherRequest, TogetherResponse } from "@support/sales/salesTasks";
 
 const PAGES_ALIAS = "salesPages";
 const RACE_ALIAS = "saleRace";
@@ -92,15 +93,6 @@ function assertSale(actual: Sale | undefined, expected: Record<string, string>, 
 
 function queryFrom(table: DataTable): SaleListQuery {
   return table.rowsHash() as SaleListQuery;
-}
-
-function stockOf(token: string, plant: string): Cypress.Chainable<number> {
-  return plantIdOf(plant)
-    .then((id) => plantApi.getById(token, id))
-    .then((response) => {
-      assert.strictEqual(response.status, 200, `HTTP status of GET for plant "${plant}"`);
-      return response.body.data?.quantity as number;
-    });
 }
 
 function refsIn(cell: string): string[] {
@@ -266,7 +258,7 @@ When("the admin and the client both try to buy the last unit of {string} at the 
             { name: "admin", method: "POST", url: salesApi.basePath, token: admin, body },
             { name: "client", method: "POST", url: purchaseApi.basePath, token: client, body },
           ];
-          cy.task<TogetherResponse[]>(SEND_TOGETHER_TASK, requests).as(RACE_ALIAS);
+          cy.task<TogetherResponse[]>(SEND_TOGETHER_TASK, requests, { log: false }).as(RACE_ALIAS);
         });
     });
   });
@@ -328,10 +320,11 @@ Then("the total number of listed sales should be {int}", (expectedTotal: number)
 });
 
 Then(
-  "every sales page response should have status code {int} and message {string}",
-  (expectedStatus: number, expectedMessage: string) => {
+  "every sales page response should have content type {string}, status code {int} and message {string}",
+  (expectedType: string, expectedStatus: number, expectedMessage: string) => {
     cy.get<RequestedPage[]>(`@${PAGES_ALIAS}`).then((pages) => {
       pages.forEach(({ page, response }) => {
+        assert.strictEqual(mediaType(response.headers["content-type"]), expectedType, `Content-Type of page ${page}`);
         assert.strictEqual(response.status, expectedStatus, `HTTP status of page ${page}`);
         assert.strictEqual(response.body.success, true, `'success' flag of page ${page}`);
         assert.strictEqual(response.body.message, expectedMessage, `'message' of page ${page}`);
@@ -466,6 +459,15 @@ Then("plant {string} should still have its recorded stock", (plant: string) => {
 });
 
 // ---- Then: simultaneous requests (TC_API_SALES_012) ------------------------------------------
+
+Then("both sale requests should return content type {string}", (expectedType: string) => {
+  raceResults().then((results) => {
+    assert.sameMembers(results.map((result) => result.name), ["admin", "client"], "sale request roles");
+    results.forEach((result) => {
+      assert.strictEqual(mediaType(result.contentType), expectedType, `Content-Type of the ${result.name} request`);
+    });
+  });
+});
 
 Then("exactly one of the two requests should succeed with status code {int}", (expectedStatus: number) => {
   raceResults().then((results) => {

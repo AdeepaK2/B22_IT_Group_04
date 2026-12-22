@@ -1,16 +1,23 @@
 // Area: SAL – Sales Management (owner: Nethmal, 224065F).
 // Every @sales scenario starts from, and leaves behind, a known state: no sales, plants or categories.
-// The After hook runs even when the scenario fails, so no test depends on another test's leftovers.
 // Reuses Category's purge (sales → plants → categories, in the order the app allows) instead of a copy.
 
-import { After, Before } from "@badeball/cypress-cucumber-preprocessor";
-import { purgeCategoryData } from "../category/categoryData";
-import { loginAsAdmin } from "../common/auth";
+import { Before } from "@badeball/cypress-cucumber-preprocessor";
+import { purgeCategoryData } from "@support/category/categoryData";
+import { loginAsAdmin } from "@support/common/auth";
 
-function resetSalesData(): void {
-  loginAsAdmin().then((login) => purgeCategoryData(login.token));
-}
+let cleanupToken: string | undefined;
 
-Before({ tags: "@sales" }, resetSalesData);
+Before({ tags: "@sales" }, () => {
+  loginAsAdmin().then(({ token }) => {
+    cleanupToken = token;
+    purgeCategoryData(token);
+  });
+});
 
-After({ tags: "@sales" }, resetSalesData);
+// Cucumber skips subsequent steps after a failed assertion. Mocha still calls afterEach.
+afterEach(() => {
+  const token = cleanupToken;
+  cleanupToken = undefined;
+  if (token) purgeCategoryData(token);
+});

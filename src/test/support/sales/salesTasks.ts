@@ -10,6 +10,8 @@
 // DB_USERNAME, DB_PASSWORD and optionally DB_HOST (localhost), DB_PORT (3306), DB_NAME (qa_training_app).
 
 import mysql, { ResultSetHeader } from "mysql2/promise";
+import { apiHeaders } from "../../api/common/apiClient";
+import type { SaleRequest } from "../../api/sales/salesApi";
 
 export interface SoldAtUpdate {
   saleId: number;
@@ -20,16 +22,17 @@ export interface SoldAtUpdate {
 export interface TogetherRequest {
   /** Label returned with the response, e.g. "admin" or "client". */
   name: string;
-  method: "POST" | "PUT" | "PATCH" | "DELETE" | "GET";
+  method: "POST";
   /** Path relative to baseUrl, e.g. "/api/admin/sales". */
   url: string;
   token?: string;
-  body?: unknown;
+  body: SaleRequest;
 }
 
 export interface TogetherResponse {
   name: string;
   status: number;
+  contentType: string | null;
   body: { success?: boolean; message?: string; data?: unknown; errors?: Record<string, string> };
 }
 
@@ -70,21 +73,20 @@ async function setSoldAt({ saleId, soldAt }: SoldAtUpdate): Promise<number> {
   }
 }
 
-async function send(baseUrl: string, request: TogetherRequest): Promise<TogetherResponse> {
-  const headers: Record<string, string> = { Accept: "application/json" };
-  if (request.token) {
-    headers.Authorization = `Bearer ${request.token}`;
-  }
-  if (request.body !== undefined) {
-    headers["Content-Type"] = "application/json";
-  }
+async function send(baseUrl: string, request: TogetherRequest, timeout: number): Promise<TogetherResponse> {
   const response = await fetch(new URL(request.url, baseUrl), {
     method: request.method,
-    headers,
-    body: request.body === undefined ? undefined : JSON.stringify(request.body),
+    headers: apiHeaders(request),
+    body: JSON.stringify(request.body),
+    signal: AbortSignal.timeout(timeout),
   });
   const text = await response.text();
-  return { name: request.name, status: response.status, body: parseBody(text) };
+  return {
+    name: request.name,
+    status: response.status,
+    contentType: response.headers.get("content-type"),
+    body: parseBody(text),
+  };
 }
 
 /** The JSON envelope, or the raw text as the message when the server did not answer with JSON. */
@@ -99,20 +101,6 @@ function parseBody(text: string): TogetherResponse["body"] {
   }
 }
 
-/** Prepares every request, then releases them all on one shared start signal. */
-async function sendTogether(baseUrl: string, requests: TogetherRequest[]): Promise<TogetherResponse[]> {
-  let start: () => void = () => undefined;
-  const startSignal = new Promise<void>((resolve) => {
-    start = resolve;
-  });
-  const inFlight = requests.map(async (request) => {
-    await startSignal;
-    return send(baseUrl, request);
-  });
-  start();
-  return Promise.all(inFlight);
-}
-
 export function registerSalesTasks(on: Cypress.PluginEvents, config: Cypress.PluginConfigOptions): void {
   on("task", {
     "sales:setSoldAt": (update: SoldAtUpdate) => setSoldAt(update),
@@ -120,7 +108,8 @@ export function registerSalesTasks(on: Cypress.PluginEvents, config: Cypress.Plu
       if (!config.baseUrl) {
         throw new Error("baseUrl is not set in cypress.config.ts");
       }
-      return sendTogether(config.baseUrl, requests);
+      const baseUrl = config.baseUrl;
+      return Promise.all(requests.map((request) => send(baseUrl, request, config.responseTimeout)));
     },
   });
 }

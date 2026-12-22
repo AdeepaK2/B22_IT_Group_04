@@ -3,6 +3,7 @@
 // instead of writing its own.
 
 import { DataTable, Given, Then } from "@badeball/cypress-cucumber-preprocessor";
+import { mediaType } from "../../api/common/apiClient";
 import { plantApi } from "../../api/plant/plantApi";
 import { adminToken } from "../../support/common/auth";
 import { categoryIdOf, createCategory } from "../../support/category/categoryData";
@@ -74,14 +75,20 @@ Given(
   },
 );
 
-/** Added by 224065F (Sales). Reads the stock back through GET /api/admin/plants/{id}. */
+export function stockOf(token: string, plant: string): Cypress.Chainable<number> {
+  return plantIdOf(plant)
+    .then((id) => plantApi.getById(token, id))
+    .then((response) => {
+      assert.strictEqual(response.status, 200, `HTTP status of GET for plant "${plant}"`);
+      assert.strictEqual(mediaType(response.headers["content-type"]), "application/json", "plant GET Content-Type");
+      assert.isTrue(response.body.success, "plant GET success");
+      assert.isNumber(response.body.data?.quantity, "plant quantity");
+      return response.body.data!.quantity;
+    });
+}
+
 Then("plant {string} should have stock {int}", (plantName: string, expectedStock: number) => {
-  adminToken().then((token) => {
-    plantIdOf(plantName)
-      .then((id) => plantApi.getById(token, id))
-      .then((response) => {
-        assert.strictEqual(response.status, 200, `HTTP status of GET for plant "${plantName}"`);
-        assert.strictEqual(response.body.data?.quantity, expectedStock, `stock of plant "${plantName}"`);
-      });
-  });
+  adminToken()
+    .then((token) => stockOf(token, plantName))
+    .then((stock) => assert.strictEqual(stock, expectedStock, `stock of plant "${plantName}"`));
 });

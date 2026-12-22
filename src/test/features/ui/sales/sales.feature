@@ -4,12 +4,12 @@
 # through the API, then the Admin App is used. "sold at" is a UTC instant written to the test database;
 # the Admin App shows times in Sri Lanka time (UTC+05:30).
 
-Feature: Sales Management UI
+Feature: Sales Management in the Admin App
   As an Admin, I use the Sales pages of the Admin App to sell plants and to review, search, filter,
   sort and delete Admin sales and Client purchases.
 
   Background:
-    Given the admin is authenticated with the API
+    Given the admin is logged in to the Admin App
     And the following categories exist:
       | name   | parent |
       | Indoor |        |
@@ -27,7 +27,6 @@ Feature: Sales Management UI
       | Aloe Vera   | 1        | Admin    | 2026-11-26T08:12:00Z |
       | Peace Lily  | 2        | qa_buyer | 2026-11-26T09:00:00Z |
       | Bamboo Palm | 1234     | Admin    | 2026-11-26T10:00:00Z |
-    And the admin is logged in to the Admin App
     And the admin is on the Dashboard
     When the admin opens "Sales" from the left navigation
     Then the browser should be on "/admin/sales"
@@ -51,7 +50,6 @@ Feature: Sales Management UI
       | name      | category | price | quantity |
       | Aloe Vera | Palms    | 2.00  | 50       |
     And 11 Admin sales of one "Aloe Vera" each exist, numbered from #1 as the oldest
-    And the admin is logged in to the Admin App
     When the admin opens the Sales page
     Then the Sales table should show sales #11 down to #2
     And the Sales summary should read "Showing 1–10 of 11 sales"
@@ -78,7 +76,6 @@ Feature: Sales Management UI
       | plant      | quantity | customer |
       | Aloe Vera  | 1        | Admin    |
       | Peace Lily | 1        | Admin    |
-    And the admin is logged in to the Admin App
     And the admin opens the Sales page
     Then the Sales search box should be empty and show the placeholder "Plant name or username"
     When the admin searches Sales for "LoE" with the Search button
@@ -98,7 +95,7 @@ Feature: Sales Management UI
     And the Sales list should be on page 1
 
   # Fails while bug BUG_SALES_003 is open: the page sends the impossible date to the API and the list does not load.
-  @sales @TC_UI_SALES_004
+  @sales @TC_UI_SALES_004 @BUG_SALES_003
   Scenario: An impossible date in a Sales bookmark is ignored and the unfiltered list loads
     Given the following plants exist:
       | name      | category | price | quantity |
@@ -106,7 +103,6 @@ Feature: Sales Management UI
     And the following sales exist, oldest first:
       | plant     | quantity | customer |
       | Aloe Vera | 2        | Admin    |
-    And the admin is logged in to the Admin App
     When the admin opens a Sales bookmark with the query "soldFrom=2026-02-30"
     Then the Sold from field should be empty
     And the Sales list should finish loading without an error message
@@ -126,7 +122,6 @@ Feature: Sales Management UI
       | Aloe Vera   | 1        | Admin    |
       | Peace Lily  | 1        | qa_buyer |
       | Bamboo Palm | 1        | qa_other |
-    And the admin is logged in to the Admin App
     And the admin opens the Sales page
     Then the Customer type filter should offer:
       | All | Admin | Client |
@@ -160,7 +155,6 @@ Feature: Sales Management UI
       | B    | Bamboo Palm   | 1        | Admin    | 2026-11-25T18:30:00Z |
       | C    | Calathea      | 1        | Admin    | 2026-11-27T18:29:59Z |
       | D    | Dieffenbachia | 1        | Admin    | 2026-11-27T18:30:00Z |
-    And the admin is logged in to the Admin App
     And the admin opens the Sales page
     When the admin filters Sales sold from "2026-11-26" to "2026-11-27"
     Then the Sold to field should show no error
@@ -190,7 +184,6 @@ Feature: Sales Management UI
       | Peace Lily  | 2        | Admin    |
       | ZZ Sprout   | 4        | Admin    |
       | Bamboo Palm | 1        | Admin    |
-    And the admin is logged in to the Admin App
     And the admin opens the Sales page
     When the admin clicks the "Plant" column header
     Then the Sales table should be sorted by "Plant" ascending, with plants "Aloe Vera, Bamboo Palm, Peace Lily, ZZ Sprout"
@@ -220,7 +213,6 @@ Feature: Sales Management UI
       | Zebra Plant | Palms    | 6.00  | 3        |
       | Aloe Vera   | Palms    | 7.25  | 2        |
       | Bamboo Palm | Palms    | 5.00  | 0        |
-    And the admin is logged in to the Admin App
     And the admin opens the Sales page
     When the admin clicks Sell Plant
     Then the browser should be on "/admin/sales/new"
@@ -243,7 +235,6 @@ Feature: Sales Management UI
       | name      | category | price   | quantity |
       | Aloe Vera | Palms    | 1250.00 | 5        |
     And the admin has recorded the number of sales matching "Aloe Vera"
-    And the admin is logged in to the Admin App
     And the admin opens the Sell Plant page
     And a slow network holds back the sale request until it is released
     When the admin selects plant "Aloe Vera" and enters quantity "1"
@@ -262,7 +253,6 @@ Feature: Sales Management UI
       | name        | category | price | quantity |
       | Bamboo Palm | Palms    | 4.25  | 3        |
     And the admin has recorded the number of sales matching "Bamboo Palm"
-    And the admin is logged in to the Admin App
     And the admin opens the Sell Plant page
     When the admin selects plant "Bamboo Palm" and enters quantity "3"
     Then the sale summary should read "Unit price 4.25 × 3 = Total 12.75"
@@ -283,7 +273,6 @@ Feature: Sales Management UI
       | plant       | quantity | customer |
       | Bamboo Palm | 1        | Admin    |
     And the admin has recorded the number of sales matching "Bamboo Palm"
-    And the admin is logged in to the Admin App
     And the admin opens the Sell Plant page
     When the admin selects plant "Bamboo Palm" and enters quantity "2"
     And the admin clicks Cancel
@@ -303,7 +292,6 @@ Feature: Sales Management UI
       | name      | category | price | quantity |
       | Aloe Vera | Palms    | 7.25  | 6        |
     And the admin has recorded the number of sales matching "Aloe Vera"
-    And the admin is logged in to the Admin App
     And the admin opens the Sell Plant page
     When the admin selects plant "Aloe Vera" and enters quantity "6"
     And the admin sells 1 "Aloe Vera" in another browser tab
@@ -323,7 +311,6 @@ Feature: Sales Management UI
     And the following sales exist, oldest first:
       | plant     | quantity | customer |
       | Aloe Vera | 2        | Admin    |
-    And the admin is logged in to the Admin App
     And the admin opens the Sales page
     When the admin clicks Delete on sale "Aloe Vera"
     Then the confirmation dialog should ask 'Are you sure you want to delete the sale of 2 × "Aloe Vera" to Admin? The quantity will be returned to stock.'
@@ -345,7 +332,6 @@ Feature: Sales Management UI
       | plant     | quantity | customer |
       | Aloe Vera | 2        | Admin    |
     And 10 Admin sales of one "Peace Lily" each exist, numbered from #1 as the oldest
-    And the admin is logged in to the Admin App
     And the admin opens the Sales page
     When the admin clicks "2" in the Sales pagination
     Then the Sales table should show only sale "Aloe Vera"

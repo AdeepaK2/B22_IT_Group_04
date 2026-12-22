@@ -4,17 +4,17 @@
 // .should(callback), so Cypress retries them until the page has finished loading – no fixed waits.
 
 import { DataTable, Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
-import { ApiBody } from "../../../api/common/apiClient";
-import { Sale, salesApi } from "../../../api/sales/salesApi";
-import { adminToken } from "../../../support/common/auth";
-import { plantIdOf } from "../../../support/plant/plantData";
-import { ADMIN_CUSTOMER, recordedSalesCount, saleOf, salePayload, salesOf } from "../../../support/sales/salesData";
-import { adminLoginPage } from "../../../ui/admin/AdminLoginPage";
-import { confirmDialog } from "../../../ui/common/ConfirmDialog";
-import { plantFormPage } from "../../../ui/plant/PlantFormPage";
-import { plantListPage } from "../../../ui/plant/PlantListPage";
-import { SalesRow, salesListPage } from "../../../ui/sales/SalesListPage";
-import { sellPlantPage } from "../../../ui/sales/SellPlantPage";
+import { ApiBody } from "@api/common/apiClient";
+import { Sale, salesApi } from "@api/sales/salesApi";
+import { adminToken } from "@support/common/auth";
+import { plantIdOf } from "@support/plant/plantData";
+import { ADMIN_CUSTOMER, recordedSalesCount, saleOf, salePayload, salesOf } from "@support/sales/salesData";
+import { adminLoginPage } from "@ui/admin/AdminLoginPage";
+import { confirmDialog } from "@ui/common/ConfirmDialog";
+import { plantFormPage } from "@ui/plant/PlantFormPage";
+import { plantListPage } from "@ui/plant/PlantListPage";
+import { SalesRow, salesListPage } from "@ui/sales/SalesListPage";
+import { sellPlantPage } from "@ui/sales/SellPlantPage";
 
 const SELL_REQUEST_ALIAS = "sellRequest";
 const OTHER_TAB_SALE_ALIAS = "otherTabSale";
