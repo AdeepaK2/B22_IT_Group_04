@@ -2,7 +2,7 @@
 // Page Object for the Admin Category List page /admin/categories (SRS 6.3.1).
 // Locators are private and defined once; actions and element getters are public; no assertions here.
 
-import { confirmDialog } from "../common/ConfirmDialog";
+import { confirmDialog } from "@ui/common/ConfirmDialog";
 
 class CategoryListPage {
   readonly path = "/admin/categories";

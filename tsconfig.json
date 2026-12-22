@@ -8,7 +8,12 @@
     "esModuleInterop": true,
     "strict": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "paths": {
+      "@api/*": ["./src/test/api/*"],
+      "@ui/*": ["./src/test/ui/*"],
+      "@support/*": ["./src/test/support/*"]
+    }
   },
   "include": ["src/test/**/*.ts", "cypress.config.ts"]
 }

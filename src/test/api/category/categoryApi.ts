@@ -1,7 +1,7 @@
 // Area: CAT – Category Management (owner: Adeepa, 224110P).
 // API client for /api/admin/categories (SRS 6.3). Sends requests and returns the response – no assertions here.
 
-import { apiHeaders, apiRequest, ApiBody, ApiResponse, PageOf } from "../common/apiClient";
+import { apiHeaders, apiRequest, ApiBody, ApiResponse, PageOf } from "@api/common/apiClient";
 
 export interface Category {
   id: number;
