@@ -2,12 +2,12 @@
 // Test-data helpers for Category preconditions: build payloads from the JSON template, create
 // categories and bring the data back to a known state (the app has no /api/test/reset).
 
-import { categoryApi, Category, CategoryRequest } from "../../api/category/categoryApi";
-import { ApiResponse, MAX_PAGE_SIZE, PageOf } from "../../api/common/apiClient";
-import { categoryIdAlias } from "../common/aliases";
-import { recordCreated } from "../common/createdRecords";
-import { deleteAllPlants } from "../plant/plantData";
-import { deleteAllSales } from "../sales/salesData";
+import { categoryApi, Category, CategoryRequest } from "@api/category/categoryApi";
+import { ApiResponse, MAX_PAGE_SIZE, PageOf } from "@api/common/apiClient";
+import { categoryIdAlias } from "@support/common/aliases";
+import { recordCreated } from "@support/common/createdRecords";
+import { deleteAllPlants } from "@support/plant/plantData";
+import { deleteAllSales } from "@support/sales/salesData";
 
 const CATEGORY_PAYLOAD = "payloads/category/category.json";
 

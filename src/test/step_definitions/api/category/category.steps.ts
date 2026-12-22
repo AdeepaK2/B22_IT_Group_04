@@ -3,11 +3,11 @@
 // When steps call the API client and alias the response; Then steps assert the exact SRS values.
 
 import { DataTable, Then, When } from "@badeball/cypress-cucumber-preprocessor";
-import { categoryApi, Category } from "../../../api/category/categoryApi";
-import { ApiBody, ApiResponse, MAX_PAGE_SIZE, mediaType, PageOf } from "../../../api/common/apiClient";
-import { lastResponse, RESPONSE_ALIAS } from "../../../support/common/aliases";
-import { adminToken, clientToken } from "../../../support/common/auth";
-import { categoryIdOf, categoryPayload } from "../../../support/category/categoryData";
+import { categoryApi, Category } from "@api/category/categoryApi";
+import { ApiBody, ApiResponse, MAX_PAGE_SIZE, mediaType, PageOf } from "@api/common/apiClient";
+import { lastResponse, RESPONSE_ALIAS } from "@support/common/aliases";
+import { adminToken, clientToken } from "@support/common/auth";
+import { categoryIdOf, categoryPayload } from "@support/category/categoryData";
 
 // ---- helpers (assertions stay in this step layer) -------------------------------------------
 

@@ -3,12 +3,12 @@
 // Steps call Page Objects for actions and assert here on what the user sees.
 
 import { DataTable, Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
-import { categoryIdOf } from "../../../support/category/categoryData";
-import { plantIdOf } from "../../../support/plant/plantData";
-import { categoryFormPage } from "../../../ui/category/CategoryFormPage";
-import { categoryListPage } from "../../../ui/category/CategoryListPage";
-import { plantDetailsPage } from "../../../ui/catalog/PlantDetailsPage";
-import { confirmDialog } from "../../../ui/common/ConfirmDialog";
+import { categoryIdOf } from "@support/category/categoryData";
+import { plantIdOf } from "@support/plant/plantData";
+import { categoryFormPage } from "@ui/category/CategoryFormPage";
+import { categoryListPage } from "@ui/category/CategoryListPage";
+import { plantDetailsPage } from "@ui/catalog/PlantDetailsPage";
+import { confirmDialog } from "@ui/common/ConfirmDialog";
 
 // ---- Given -----------------------------------------------------------------------------------
 

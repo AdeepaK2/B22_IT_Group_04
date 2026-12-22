@@ -2,11 +2,11 @@
 // The original scenarios need empty lists. Concurrency checks remove only their own fixtures.
 
 import { After, Before } from "@badeball/cypress-cucumber-preprocessor";
-import { adminToken, loginAsAdmin } from "../common/auth";
-import { purgeCategoryData } from "./categoryData";
-import { categoryApi } from "../../api/category/categoryApi";
-import { plantApi } from "../../api/plant/plantApi";
-import { finishTracking, startTracking } from "../common/createdRecords";
+import { adminToken, loginAsAdmin } from "@support/common/auth";
+import { purgeCategoryData } from "@support/category/categoryData";
+import { categoryApi } from "@api/category/categoryApi";
+import { plantApi } from "@api/plant/plantApi";
+import { finishTracking, startTracking } from "@support/common/createdRecords";
 
 function resetCategoryData(): void {
   loginAsAdmin().then((login) => purgeCategoryData(login.token));

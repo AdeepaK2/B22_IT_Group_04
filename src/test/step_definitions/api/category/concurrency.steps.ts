@@ -1,12 +1,12 @@
 // Area: CAT – Category Management (owner: Adeepa, 224110P).
 import { Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
-import { categoryApi, CategoryResults } from "../../../api/category/categoryApi";
-import { searchCatalog } from "../../../api/catalog/catalogApi";
-import { mediaType } from "../../../api/common/apiClient";
-import { categoryIdAlias, plantIdAlias } from "../../../support/common/aliases";
-import { ADMIN_TOKEN_ALIAS } from "../../../support/common/auth";
-import { recordCreated } from "../../../support/common/createdRecords";
-import { categoryPayload } from "../../../support/category/categoryData";
+import { categoryApi, CategoryResults } from "@api/category/categoryApi";
+import { searchCatalog } from "@api/catalog/catalogApi";
+import { mediaType } from "@api/common/apiClient";
+import { categoryIdAlias, plantIdAlias } from "@support/common/aliases";
+import { ADMIN_TOKEN_ALIAS } from "@support/common/auth";
+import { recordCreated } from "@support/common/createdRecords";
+import { categoryPayload } from "@support/category/categoryData";
 
 const PAIR = "categoryWrites";
 
