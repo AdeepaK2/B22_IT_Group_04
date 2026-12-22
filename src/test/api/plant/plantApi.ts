@@ -2,7 +2,7 @@
 // API client for /api/admin/plants (SRS 6.4). Sends requests and returns the response – no assertions here.
 // create / list / remove were first added by 224110P (Category) for preconditions and clean-up.
 
-import { apiRequest, ApiResponse, PageOf } from "../common/apiClient";
+import { apiRequest, ApiResponse, PageOf } from "@api/common/apiClient";
 
 export interface Plant {
   id: number;

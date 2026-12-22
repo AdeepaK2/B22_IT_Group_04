@@ -2,13 +2,13 @@
 // Step definitions for features/api/plant/plant.feature. Steps call the API client and assert here.
 
 import { DataTable, Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
-import { ApiBody, MAX_PAGE_SIZE, PageOf } from "../../../api/common/apiClient";
-import { Plant, plantApi, PlantListQuery, PlantRequest } from "../../../api/plant/plantApi";
-import { salesApi } from "../../../api/sales/salesApi";
-import { categoryIdOf } from "../../../support/category/categoryData";
-import { lastResponse, RESPONSE_ALIAS } from "../../../support/common/aliases";
-import { adminToken, clientToken } from "../../../support/common/auth";
-import { PLANT_PAYLOAD, plantIdOf } from "../../../support/plant/plantData";
+import { ApiBody, MAX_PAGE_SIZE, PageOf } from "@api/common/apiClient";
+import { Plant, plantApi, PlantListQuery, PlantRequest } from "@api/plant/plantApi";
+import { salesApi } from "@api/sales/salesApi";
+import { categoryIdOf } from "@support/category/categoryData";
+import { lastResponse, RESPONSE_ALIAS } from "@support/common/aliases";
+import { adminToken, clientToken } from "@support/common/auth";
+import { PLANT_PAYLOAD, plantIdOf } from "@support/plant/plantData";
 
 const PRICE_PLACEHOLDER = "__PRICE__";
 
