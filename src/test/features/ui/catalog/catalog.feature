@@ -221,7 +221,12 @@ Feature: Plant Catalog and Purchasing UI
 
   @TC_UI_PLANT_014
   Scenario: Guest is redirected to My Purchases and a Client sees the empty state
-    Given the client has no purchases
+    Given the following categories exist:
+      | name       | parent  |
+      | Indoor     |         |
+      | Succulents | Indoor  |
+    And plant "Aloe Vera" belongs to category "Succulents"
+    And a second Client has purchased "Aloe Vera"
     When a guest opens My Purchases
     Then the client login page should have a return address for My Purchases
     When the client logs in through the login form

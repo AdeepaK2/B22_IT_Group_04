@@ -8,6 +8,7 @@ import { categoryIdOf } from "@support/category/categoryData";
 import { adminToken, clientToken } from "@support/common/auth";
 import { lastResponse, RESPONSE_ALIAS } from "@support/common/aliases";
 import { createPlant, plantIdOf } from "@support/plant/plantData";
+import { createSecondaryClientPurchase } from "@support/catalog/catalogClientData";
 
 type CatalogItem = {
   id: number; name: string; price: number; categoryId: number; categoryPath: string;
@@ -76,6 +77,9 @@ Given("a catalog plant {string} in category {string} costs {float} and has quant
       createPlant(token, name, categoryId, { price, quantity }),
     ));
   });
+Given("a second Client has purchased {string}", (plantName: string) => {
+  createSecondaryClientPurchase(plantName, 1).then((id) => cy.wrap(id, { log: false }).as("secondClientPurchaseId"));
+});
 Then("the catalog response should have defaults page {int} and size {int}", (page: number, size: number) => {
   lastResponse<ApiBody<CatalogPage>>().then(({ body }) => {
     expect(body.success).to.equal(true);
@@ -146,12 +150,16 @@ Then("the response should contain the current stock validation message", () => {
     expect(body.errors?.quantity).to.equal("Only 5 items available in stock");
   });
 });
-Then("purchase history should use default pagination and newest-first ordering", () => {
+Then("purchase history should use default pagination, newest-first ordering and exclude the other Client's purchase", () => {
   lastResponse<ApiBody<PageOf<Purchase>>>().then(({ body }) => {
     expect(body.success).to.equal(true);
     expect(body.data).to.include({ page: 1, size: 10 });
-    expect(body.data!.content.length).to.equal(2);
-    const times = body.data!.content.map((purchase) => Date.parse(purchase.purchaseDate));
+    const purchases = body.data!.content;
+    expect(purchases.map((purchase) => purchase.plantName)).to.have.members(["Snake Plant", "Aloe Vera"]);
+    const times = purchases.map((purchase) => Date.parse(purchase.purchaseDate));
     expect(times[0]).to.be.at.least(times[1]);
+    cy.get<number>("@secondClientPurchaseId").then((otherClientId) => {
+      expect(purchases.map((purchase) => purchase.id)).not.to.include(otherClientId);
+    });
   });
 });

@@ -121,8 +121,9 @@ Feature: Plant Catalog and Purchasing API
   @TC_API_PLANT_015
   Scenario: Client purchase history returns the Client's purchases newest first with default pagination
     Given the client is authenticated with the API
+    And a second Client has purchased "Aloe Vera"
     When the client purchases 1 of "Snake Plant"
     And the client purchases 1 of "Aloe Vera"
-    When the client retrieves purchase history
+    And the client retrieves purchase history
     Then the response status code should be 200
-    And purchase history should use default pagination and newest-first ordering
+    And purchase history should use default pagination, newest-first ordering and exclude the other Client's purchase
