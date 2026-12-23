@@ -11,6 +11,7 @@ export const CLIENT_TOKEN_ALIAS = "clientToken";
 
 /** localStorage key the Admin App reads its session from (see /ui/admin/js/admin-auth.js). */
 const ADMIN_UI_SESSION_KEY = "qa.admin.session";
+const CLIENT_UI_SESSION_KEY = "qa.client.session";
 
 function loginData(role: string, username: string, response: ApiResponse<LoginData>): LoginData {
   if (response.status !== 200 || !response.body.data) {
@@ -53,6 +54,24 @@ export function startAdminUiSession(login: LoginData): void {
     cy.window().then((win) => {
       win.localStorage.setItem(
         ADMIN_UI_SESSION_KEY,
+        JSON.stringify({
+          token: login.token,
+          expiresAt: login.expiresAt,
+          username: login.user.username,
+          fullName: login.user.fullName,
+        }),
+      );
+    });
+  });
+}
+
+/** Puts a Client login into the browser in the format used by ClientAuth. */
+export function startClientUiSession(login: LoginData): void {
+  cy.session(`client-ui-${login.user.username}`, () => {
+    cy.visit("/client/plants");
+    cy.window().then((win) => {
+      win.localStorage.setItem(
+        CLIENT_UI_SESSION_KEY,
         JSON.stringify({
           token: login.token,
           expiresAt: login.expiresAt,

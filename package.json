@@ -40,7 +40,7 @@
   },
   "homepage": "https://github.com/AdeepaK2/B22_IT_GROUP_04#readme",
   "devDependencies": {
-    "@badeball/cypress-cucumber-preprocessor": "^28.0.1",
+    "@badeball/cypress-cucumber-preprocessor": "^28.0.0",
     "@bahmutov/cypress-esbuild-preprocessor": "^2.2.8",
     "@types/node": "^24.19.4",
     "allure-commandline": "^2.46.2",
