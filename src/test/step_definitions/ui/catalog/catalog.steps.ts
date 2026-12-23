@@ -109,7 +109,9 @@ Then("the catalog should show plant card {string} with category {string} and pri
     });
   });
 Then("the catalog summary should show the result range", () => {
-  catalogPage.summaryText().should("match", /^Showing 1 of 1 plants$/);
+  catalogPage.summaryText().should(($summary) => {
+    expect($summary.text().trim()).to.match(/^Showing 1 of 1 plants$/);
+  });
 });
 Then("the catalog should show only plant card {string}", (name: string) => {
   expectNames([name]);

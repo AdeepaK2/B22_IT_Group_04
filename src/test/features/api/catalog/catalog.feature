@@ -25,7 +25,7 @@ Feature: Plant Catalog and Purchasing API
 
   @TC_API_PLANT_001
   Scenario: Guest retrieves the first catalog page in ascending name order by default
-    When a guest requests the catalog page 1 with 12 plants
+    When a guest requests the default catalog page
     Then the response status code should be 200
     And the catalog response should have defaults page 1 and size 12
     And the catalog plant names should be in ascending order
@@ -121,7 +121,7 @@ Feature: Plant Catalog and Purchasing API
   @TC_API_PLANT_015
   Scenario: Client purchase history returns the Client's purchases newest first with default pagination
     Given the client is authenticated with the API
-    And the client purchases 1 of "Snake Plant"
+    When the client purchases 1 of "Snake Plant"
     And the client purchases 1 of "Aloe Vera"
     When the client retrieves purchase history
     Then the response status code should be 200

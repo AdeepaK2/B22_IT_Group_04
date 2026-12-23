@@ -4,11 +4,10 @@
 import { Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
 import { ApiBody, PageOf } from "@api/common/apiClient";
 import { getBuyInformation, getCatalog, getCatalogPlant, getPurchases, makePurchase } from "@api/catalog/catalogApi";
-import { plantApi } from "@api/plant/plantApi";
 import { categoryIdOf } from "@support/category/categoryData";
-import { CLIENT_TOKEN_ALIAS, clientToken } from "@support/common/auth";
+import { adminToken, clientToken } from "@support/common/auth";
 import { lastResponse, RESPONSE_ALIAS } from "@support/common/aliases";
-import { plantIdOf } from "@support/plant/plantData";
+import { createPlant, plantIdOf } from "@support/plant/plantData";
 
 type CatalogItem = {
   id: number; name: string; price: number; categoryId: number; categoryPath: string;
@@ -38,9 +37,7 @@ function purchase(name: string, quantity: number): Cypress.Chainable<Cypress.Res
   return clientToken().then((token) => plantIdOf(name).then((id) => makePurchase(token, id, quantity)));
 }
 
-When("a guest requests the catalog page {int} with {int} plants", (page: number, size: number) => {
-  remember(getCatalog({ page, size }));
-});
+When("a guest requests the default catalog page", () => remember(getCatalog()));
 When("a guest searches the catalog for {string}", (search: string) => remember(getCatalog({ search })));
 When("a guest filters the catalog by the {string} category", (name: string) => {
   categoryIdOf(name).then((categoryId) => remember(getCatalog({ categoryId, size: 100 })));
@@ -59,7 +56,12 @@ When("a guest retrieves buy information for {string}", (name: string) => {
   plantIdOf(name).then((id) => remember(getBuyInformation(undefined, id)));
 });
 When("the client purchases {int} of {string}", (quantity: number, name: string) => {
-  remember(purchase(name, quantity));
+  remember(purchase(name, quantity).then((response) => {
+    if (response.status !== 201) {
+      throw new Error(`Purchase failed: HTTP ${response.status} – ${response.body.message}`);
+    }
+    return response;
+  }));
 });
 When("the client attempts to purchase {int} of {string}", (quantity: number, name: string) => {
   purchase(name, quantity).as(RESPONSE_ALIAS);
@@ -70,19 +72,10 @@ When("the client retrieves purchase history", () => {
 
 Given("a catalog plant {string} in category {string} costs {float} and has quantity {int}",
   (name: string, category: string, price: number, quantity: number) => {
-    categoryIdOf(category).then((categoryId) => {
-      cy.fixture<{ name: string; categoryId: number; price: number; quantity: number }>("payloads/plant/plant.json")
-        .then((template) => cy.get<string>("@adminToken").then((token) =>
-          plantApi.create(token, { ...template, name, categoryId, price, quantity }),
-        ));
-    });
+    adminToken().then((token) => categoryIdOf(category).then((categoryId) =>
+      createPlant(token, name, categoryId, { price, quantity }),
+    ));
   });
-Given("the client purchases {int} of {string}", (quantity: number, name: string) => {
-  purchase(name, quantity).then((response) => {
-    if (response.status !== 201) throw new Error(`Purchase precondition failed: HTTP ${response.status} ${response.body.message}`);
-  });
-});
-
 Then("the catalog response should have defaults page {int} and size {int}", (page: number, size: number) => {
   lastResponse<ApiBody<CatalogPage>>().then(({ body }) => {
     expect(body.success).to.equal(true);

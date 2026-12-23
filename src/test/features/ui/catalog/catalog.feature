@@ -5,6 +5,9 @@
 Feature: Plant Catalog and Purchasing UI
   As a Guest or Client, I can browse the plant catalog and complete purchases.
 
+  Background:
+    Given the admin is authenticated with the API
+
   @TC_UI_PLANT_001
   Scenario: Guest sees the catalog header and plant cards
     Given the following categories exist:
