@@ -10,8 +10,10 @@
 // DB_USERNAME, DB_PASSWORD and optionally DB_HOST (localhost), DB_PORT (3306), DB_NAME (qa_training_app).
 
 import mysql, { ResultSetHeader } from "mysql2/promise";
-import { apiHeaders } from "../../api/common/apiClient";
-import type { SaleRequest } from "../../api/sales/salesApi";
+import { request as httpRequest } from "node:http";
+import { request as httpsRequest } from "node:https";
+import { apiHeaders } from "@api/common/apiClient";
+import type { SaleRequest } from "@api/sales/salesApi";
 
 export interface SoldAtUpdate {
   saleId: number;
@@ -41,10 +43,16 @@ function dbSettings(): mysql.ConnectionOptions {
   if (!user) {
     throw new Error("DB_USERNAME is not set: copy .env.example to .env (or set it on Jenkins) – see README");
   }
+  // Spring's explicit URL takes precedence over local defaults, including in CI.
+  const jdbc = process.env.SPRING_DATASOURCE_URL;
+  const source = jdbc ? new URL(jdbc.replace(/^jdbc:/, "")) : undefined;
+  if (source && (source.protocol !== "mysql:" || !source.hostname || !/^\/[^/]+$/.test(source.pathname))) {
+    throw new Error("Expected a MySQL SPRING_DATASOURCE_URL with a database name");
+  }
   return {
-    host: process.env.DB_HOST || "localhost",
-    port: Number(process.env.DB_PORT || 3306),
-    database: process.env.DB_NAME || "qa_training_app",
+    host: source ? source.hostname : process.env.DB_HOST || "localhost",
+    port: Number((source ? source.port : process.env.DB_PORT) || 3306),
+    database: source ? source.pathname.slice(1) : process.env.DB_NAME || "qa_training_app",
     user,
     password: process.env.DB_PASSWORD ?? "",
   };
@@ -73,20 +81,46 @@ async function setSoldAt({ saleId, soldAt }: SoldAtUpdate): Promise<number> {
   }
 }
 
-async function send(baseUrl: string, request: TogetherRequest, timeout: number): Promise<TogetherResponse> {
-  const response = await fetch(new URL(request.url, baseUrl), {
-    method: request.method,
-    headers: apiHeaders(request),
-    body: JSON.stringify(request.body),
-    signal: AbortSignal.timeout(timeout),
+/** Use independent sockets. Hold the last byte of each POST until both partial bodies have been written. */
+async function sendTogether(baseUrl: string, requests: TogetherRequest[], timeout: number): Promise<TogetherResponse[]> {
+  if (requests.length !== 2) throw new Error("Expected an Admin sale and a Client purchase");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  const ready: Array<() => void> = [];
+  const send = (request: TogetherRequest) => new Promise<TogetherResponse>((resolve, reject) => {
+    const url = new URL(request.url, baseUrl);
+    const post = url.protocol === "https:" ? httpsRequest : httpRequest;
+    const body = Buffer.from(JSON.stringify(request.body));
+    const outgoing = post(url, {
+      method: request.method,
+      agent: false,
+      headers: { ...apiHeaders(request), "Content-Length": body.length },
+      signal: controller.signal,
+    }, (response) => {
+      let text = "";
+      response.setEncoding("utf8");
+      response.on("error", reject);
+      response.on("data", (chunk) => { text += chunk; });
+      response.on("end", () => resolve({
+        name: request.name,
+        status: response.statusCode!,
+        contentType: response.headers["content-type"] ?? null,
+        body: parseBody(text),
+      }));
+    });
+    outgoing.on("error", reject);
+    outgoing.write(body.subarray(0, -1), (error) => {
+      if (error) return reject(error);
+      ready.push(() => outgoing.end(body.subarray(-1)));
+      if (ready.length === requests.length) ready.forEach((finish) => finish());
+    });
   });
-  const text = await response.text();
-  return {
-    name: request.name,
-    status: response.status,
-    contentType: response.headers.get("content-type"),
-    body: parseBody(text),
-  };
+  try {
+    return await Promise.all(requests.map(send));
+  } finally {
+    clearTimeout(timer);
+    controller.abort();
+  }
 }
 
 /** The JSON envelope, or the raw text as the message when the server did not answer with JSON. */
@@ -108,8 +142,7 @@ export function registerSalesTasks(on: Cypress.PluginEvents, config: Cypress.Plu
       if (!config.baseUrl) {
         throw new Error("baseUrl is not set in cypress.config.ts");
       }
-      const baseUrl = config.baseUrl;
-      return Promise.all(requests.map((request) => send(baseUrl, request, config.responseTimeout)));
+      return sendTogether(config.baseUrl, requests, config.responseTimeout);
     },
   });
 }

@@ -3,12 +3,10 @@
 // instead of writing its own.
 
 import { DataTable, Given, Then } from "@badeball/cypress-cucumber-preprocessor";
-import { mediaType } from "../../api/common/apiClient";
-import { plantApi } from "../../api/plant/plantApi";
-import { adminToken } from "../../support/common/auth";
-import { categoryIdOf, createCategory } from "../../support/category/categoryData";
-import { createPlant, plantIdOf, setPlantStock } from "../../support/plant/plantData";
-import { ADMIN_CUSTOMER, createSale, SaleRow } from "../../support/sales/salesData";
+import { adminToken } from "@support/common/auth";
+import { categoryIdOf, createCategory } from "@support/category/categoryData";
+import { createPlant, setPlantStock, stockOf } from "@support/plant/plantData";
+import { ADMIN_CUSTOMER, createSale, SaleRow } from "@support/sales/salesData";
 
 /**
  * | name    | parent |
@@ -74,18 +72,6 @@ Given(
     });
   },
 );
-
-export function stockOf(token: string, plant: string): Cypress.Chainable<number> {
-  return plantIdOf(plant)
-    .then((id) => plantApi.getById(token, id))
-    .then((response) => {
-      assert.strictEqual(response.status, 200, `HTTP status of GET for plant "${plant}"`);
-      assert.strictEqual(mediaType(response.headers["content-type"]), "application/json", "plant GET Content-Type");
-      assert.isTrue(response.body.success, "plant GET success");
-      assert.isNumber(response.body.data?.quantity, "plant quantity");
-      return response.body.data!.quantity;
-    });
-}
 
 Then("plant {string} should have stock {int}", (plantName: string, expectedStock: number) => {
   adminToken()

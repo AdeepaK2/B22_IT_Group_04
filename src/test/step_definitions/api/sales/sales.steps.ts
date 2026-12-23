@@ -5,19 +5,17 @@
 // it separately with assert (Cypress equivalent of JUnit assertEquals).
 
 import { DataTable, Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
-import { stockOf } from "../../common/test-data.steps";
 import { purchaseApi } from "@api/catalog/purchaseApi";
 import { ApiBody, MAX_PAGE_SIZE, mediaType, PageOf } from "@api/common/apiClient";
 import { plantApi, PlantOption } from "@api/plant/plantApi";
 import { CustomerType, Sale, SaleListQuery, salesApi } from "@api/sales/salesApi";
 import { lastResponse, RESPONSE_ALIAS } from "@support/common/aliases";
-import { adminToken, clientToken } from "@support/common/auth";
-import { plantIdOf } from "@support/plant/plantData";
+import { adminToken, clientToken, clientTokenFor } from "@support/common/auth";
+import { plantIdOf, stockOf } from "@support/plant/plantData";
 import {
   ADMIN_CUSTOMER,
   allPurchases,
   allSales,
-  clientTokenFor,
   emptySalePayload,
   recordedNumber,
   recordedSalesCount,

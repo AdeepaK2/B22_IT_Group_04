@@ -22,8 +22,12 @@ const PLANT_ORDER_ALIAS = "salesPlantOrder";
 const LIST_QUERY_ALIAS = "salesListQuery";
 
 /** Set by "a slow network holds back the sale request …" (TC_UI_SALES_009). */
-let heldSaleArrived = false;
-let releaseHeldSale: () => void = () => undefined;
+let settleHeldSale: ((action: "send" | "cancel") => void) | undefined;
+
+// A failed pending-state assertion skips the release step. Cancel before fixture cleanup can race the POST.
+afterEach(() => {
+  settleHeldSale?.("cancel");
+});
 
 /** Feature-table column -> field read from the Sales table. */
 const COLUMNS: Record<string, keyof SalesRow> = {
@@ -431,18 +435,26 @@ When("the admin clicks the Sales breadcrumb", () => {
  * so the pending state can be checked without any fixed wait.
  */
 Given("a slow network holds back the sale request until it is released", () => {
-  heldSaleArrived = false;
-  const released = new Promise<void>((resolve) => {
-    releaseHeldSale = resolve;
-  });
-  cy.intercept("POST", salesApi.basePath, () => {
-    heldSaleArrived = true;
-    return released;
+  cy.intercept({ method: "POST", url: salesApi.basePath, times: 1 }, (request) => {
+    return new Promise<void>((resolve) => {
+      settleHeldSale = (action) => {
+        try {
+          if (action === "cancel") request.destroy();
+          else request.continue();
+        } finally {
+          settleHeldSale = undefined;
+          resolve();
+        }
+      };
+    });
   }).as(SELL_REQUEST_ALIAS);
 });
 
 When("the held sale request is released", () => {
-  cy.then(() => releaseHeldSale());
+  cy.then(() => {
+    if (!settleHeldSale) throw new Error("No sale request is being held");
+    settleHeldSale("send");
+  });
   cy.wait(`@${SELL_REQUEST_ALIAS}`);
 });
 
@@ -523,7 +535,7 @@ Then("the sale summary should read {string}", (summary: string) => {
 });
 
 Then("the Sell button should be disabled while the sale request is pending", () => {
-  cy.wrap(null, { log: false }).should(() => assert.isTrue(heldSaleArrived, "the sale request has been sent"));
+  cy.wrap(null, { log: false }).should(() => assert.isFunction(settleHeldSale, "the sale request has been sent"));
   sellPlantPage.sell().should("be.disabled");
 });
 

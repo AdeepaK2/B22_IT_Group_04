@@ -17,7 +17,10 @@ const JENKINS_VERSION = "2.580.3"; // LTS
 const PLUGIN_MANAGER_VERSION = "2.17.0";
 const PORT = 9090;
 const LISTEN = process.env.JENKINS_LISTEN || "127.0.0.1"; // 0.0.0.0 = reachable from your network
-const REQUIRED = ["JENKINS_ADMIN_PASSWORD", "DB_USERNAME", "DB_PASSWORD", "JWT_SECRET", "ADMIN_PASSWORD", "CLIENT_PASSWORD"];
+const REQUIRED = [
+  "JENKINS_ADMIN_PASSWORD", "DB_USERNAME", "DB_PASSWORD", "JWT_SECRET", "ADMIN_PASSWORD", "CLIENT_PASSWORD",
+  "TEST_CLIENT_PASSWORD",
+];
 
 const repo = resolve(".");
 const envFile = join(repo, ".env");

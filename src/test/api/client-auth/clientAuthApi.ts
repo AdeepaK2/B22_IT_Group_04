@@ -3,8 +3,8 @@
 // register() added by 224065F (Sales) to create the Client accounts named in Sales test data (qa_buyer …).
 // Extend THIS file (logout, me …) – do not create another client auth client.
 
-import { apiRequest, ApiResponse, WEB_PAGE_HEADERS } from "../common/apiClient";
-import { LoginData } from "../admin/adminAuthApi";
+import { apiRequest, ApiResponse, WEB_PAGE_HEADERS } from "@api/common/apiClient";
+import { LoginData } from "@api/admin/adminAuthApi";
 
 export interface RegisterRequest {
   fullName: string;

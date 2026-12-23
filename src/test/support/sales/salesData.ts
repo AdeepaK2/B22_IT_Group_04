@@ -3,17 +3,15 @@
 // and Client purchases, move a sale to a fixed sold time, and read sales back for the checks.
 // deleteAllSales() was first added by 224110P (Category) for clean-up.
 
-import { Purchase, purchaseApi } from "../../api/catalog/purchaseApi";
-import { clientAuthApi, RegisterRequest } from "../../api/client-auth/clientAuthApi";
-import { ApiResponse, MAX_PAGE_SIZE } from "../../api/common/apiClient";
-import { Sale, SaleListQuery, SaleRequest, salesApi } from "../../api/sales/salesApi";
-import { saleAlias } from "../common/aliases";
-import { loginAsClient } from "../common/auth";
-import { plantIdOf } from "../plant/plantData";
+import { Purchase, purchaseApi } from "@api/catalog/purchaseApi";
+import { ApiResponse, MAX_PAGE_SIZE } from "@api/common/apiClient";
+import { Sale, SaleListQuery, SaleRequest, salesApi } from "@api/sales/salesApi";
+import { saleAlias } from "@support/common/aliases";
+import { clientTokenFor } from "@support/common/auth";
+import { plantIdOf } from "@support/plant/plantData";
 
 const SALE_PAYLOAD = "payloads/sales/sale.json";
 const EMPTY_SALE_PAYLOAD = "payloads/sales/sale-empty.json";
-const CLIENT_ACCOUNT_PAYLOAD = "payloads/sales/client-account.json";
 
 /** Node task (support/sales/salesTasks.ts) that moves a sale to a fixed sold time. */
 export const SET_SOLD_AT_TASK = "sales:setSoldAt";
@@ -48,46 +46,6 @@ export function salePayload(plantId: number, quantity: number): Cypress.Chainabl
 /** A request body with no fields at all (TC_API_SALES_008). */
 export function emptySalePayload(): Cypress.Chainable<SaleRequest> {
   return cy.fixture<SaleRequest>(EMPTY_SALE_PAYLOAD);
-}
-
-// ---- Client accounts ---------------------------------------------------------------------------
-
-function clientAccount(username: string): Cypress.Chainable<RegisterRequest> {
-  return cy.fixture<RegisterRequest>(CLIENT_ACCOUNT_PAYLOAD).then((template) => ({
-    ...template,
-    username,
-    email: template.email.replace("{username}", username),
-  }));
-}
-
-/**
- * Logs in as the given Client and yields the token. The seeded Client uses its configured password;
- * any other username (qa_buyer, api_buyer …) is registered first if it does not exist yet. The account is
- * registered the way the Client App's Register page does it: users cannot be deleted, so it is reused.
- */
-export function clientTokenFor(username: string): Cypress.Chainable<string> {
-  if (username === Cypress.expose("clientUser")) {
-    return loginAsClient().then((login) => login.token);
-  }
-  return clientAccount(username).then((account) => {
-    clientAuthApi.register(account, true).then((registered) => {
-      // 201 = new account, 409 = it already exists from an earlier run.
-      if (registered.status !== 201 && registered.status !== 409) {
-        throw new Error(
-          `Precondition failed: could not register Client "${username}": ` +
-            `HTTP ${registered.status} – ${JSON.stringify(registered.body)}`,
-        );
-      }
-    });
-    return clientAuthApi.login(username, account.password).then((response) => {
-      if (response.status !== 200 || !response.body.data) {
-        throw new Error(
-          `Precondition failed: Client "${username}" could not log in: HTTP ${response.status} – ${response.body.message}`,
-        );
-      }
-      return response.body.data.token;
-    });
-  });
 }
 
 // ---- creating sales ------------------------------------------------------------------------------

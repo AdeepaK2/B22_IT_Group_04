@@ -2,8 +2,8 @@
 // Every module's When step stores its response with .as("response") and reuses these Then steps.
 
 import { Then } from "@badeball/cypress-cucumber-preprocessor";
-import { ApiBody, mediaType } from "../../api/common/apiClient";
-import { lastResponse } from "../../support/common/aliases";
+import { ApiBody, mediaType } from "@api/common/apiClient";
+import { lastResponse } from "@support/common/aliases";
 
 Then("the response content type should be {string}", (expectedType: string) => {
   lastResponse<ApiBody>().then((response) => {

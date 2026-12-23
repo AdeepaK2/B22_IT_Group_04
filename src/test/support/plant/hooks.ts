@@ -3,8 +3,8 @@
 // So each scenario creates its own data and runs on its own, in any order.
 
 import { After, Before } from "@badeball/cypress-cucumber-preprocessor";
-import { purgeCategoryData } from "../category/categoryData";
-import { loginAsAdmin } from "../common/auth";
+import { purgeCategoryData } from "@support/category/categoryData";
+import { loginAsAdmin } from "@support/common/auth";
 
 function resetPlantData(): void {
   loginAsAdmin().then((login) => purgeCategoryData(login.token));

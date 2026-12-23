@@ -5,11 +5,11 @@ import { Given } from "@badeball/cypress-cucumber-preprocessor";
 import {
   ADMIN_TOKEN_ALIAS,
   CLIENT_TOKEN_ALIAS,
+  clientTokenFor,
   loginAsAdmin,
   loginAsClient,
   startAdminUiSession,
-} from "../../support/common/auth";
-import { clientTokenFor } from "../../support/sales/salesData";
+} from "@support/common/auth";
 
 Given("the admin is authenticated with the API", () => {
   loginAsAdmin().then((login) => {

@@ -3,7 +3,7 @@
 // inventory (SRS 6.5.1, 7.5–7.6), so Sales preconditions buy plants as a Client and read the purchase list.
 // Extend THIS file (buy-info, purchase details …) – do not create another purchase client.
 
-import { apiRequest, ApiResponse, PageOf } from "../common/apiClient";
+import { apiRequest, ApiResponse, PageOf } from "@api/common/apiClient";
 
 export interface Purchase {
   id: number;

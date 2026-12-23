@@ -2,8 +2,8 @@
 // left navigation – defined ONCE here. Added by 224065F (Sales); reuse them, do not write another copy.
 
 import { Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
-import { dashboardPage } from "../../ui/admin/DashboardPage";
-import { adminNav } from "../../ui/common/AdminNav";
+import { dashboardPage } from "@ui/admin/DashboardPage";
+import { adminNav } from "@ui/common/AdminNav";
 
 Given("a guest with no Admin or Client login", () => {
   cy.clearAllLocalStorage();

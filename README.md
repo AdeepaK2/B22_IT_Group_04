@@ -57,15 +57,17 @@ You need **Java 21**, **MySQL 8** (running) and **Node.js** (24 recommended). Tw
 3. Create your secrets file: copy `.env.example` to `.env` (repo root) and fill it in:
    ```
    DB_USERNAME=root
-   DB_PASSWORD=root
+   DB_PASSWORD=<your MySQL password>
    JWT_SECRET=<any 32+ random characters>
-   ADMIN_PASSWORD=Admin@123
-   CLIENT_PASSWORD=User@123
+   ADMIN_PASSWORD=<seeded Admin password>
+   CLIENT_PASSWORD=<seeded Client password>
+   TEST_CLIENT_PASSWORD=<password for additional test Clients>
    ```
-   `DB_USERNAME` / `DB_PASSWORD` = the MySQL account you log in with; the last two are the app's default
-   accounts. No comments on the same line as a value. `.env` is git-ignored – never commit it.
+   Use the existing passwords for previously created accounts. On a fresh database, choose a separate
+   `TEST_CLIENT_PASSWORD` that meets the Client registration rules. Keep `.env` private and git-ignored.
    Cypress reads the same file (`cypress.config.ts`): the Sales tests use the DB account to give sales a
-   fixed sold time (optional `DB_HOST` / `DB_PORT` / `DB_NAME`, defaults `localhost` / `3306` / `qa_training_app`).
+   fixed sold time. The task uses `SPRING_DATASOURCE_URL` when set. Otherwise `DB_HOST`, `DB_PORT` and
+   `DB_NAME` default to `localhost`, `3306` and `qa_training_app`. Keep them aligned with `application.yml`.
 
 **Every time**
 
@@ -111,7 +113,7 @@ Files added to other areas by Sales (224065F) – owners, please extend them:
 |---|---|---|
 | `api/catalog/purchaseApi.ts` | SHP – Dinushi | `buy()`, `list()` (Client purchases) |
 | `api/client-auth/clientAuthApi.ts` | REG – Dinusha | `register()` |
-| `api/plant/plantApi.ts`, `support/plant/plantData.ts` | PLT – Renulucshmi | `inStock()`; price/stock in `createPlant()`, `setPlantStock()` |
+| `api/plant/plantApi.ts`, `support/plant/plantData.ts` | PLT – Renulucshmi | `inStock()`, price/stock in `createPlant()`, `setPlantStock()`, `stockOf()` |
 | `ui/plant/PlantListPage.ts`, `ui/plant/PlantFormPage.ts` | PLT – Renulucshmi | stock column, Edit; quantity + Save |
 | `ui/admin/AdminLoginPage.ts`, `ui/admin/DashboardPage.ts` | ADM – Lasitha | `heading()`; `visit()` |
 
@@ -132,7 +134,8 @@ feature ran before it. Build your preconditions with the shared steps in `step_d
 Sales notes: the API stamps every sale with the current time, so a sale with a `sold at` value is moved to that
 time in the database by a Node task (`support/sales/salesTasks.ts`, needs the DB account above). The Client
 accounts named in Sales test data (`qa_buyer`, `qa_other`, `api_buyer`) are registered on first use and reused,
-because users cannot be deleted.
+because users cannot be deleted. The shared helper in `support/common/auth.ts` uses `TEST_CLIENT_PASSWORD`
+for registration and login. Changing the variable alone leaves existing accounts with their original password.
 
 ## Running the tests
 
@@ -260,6 +263,9 @@ so put your feature files in your module folder and tag scenarios with their ID 
 
 The pipeline is in [`Jenkinsfile`](Jenkinsfile). For each build it installs the packages, starts the app
 (port 8080, its own database `qa_training_app_ci`), runs Cypress and publishes the Allure report.
+Stop any local app on port 8080 first. CI refuses to reuse an app whose database it cannot verify.
+The Jenkins configuration maps `TEST_CLIENT_PASSWORD` to the secret text credential
+`qa-test-client-password`. Restart the local Jenkins after updating `.env` to reload credentials.
 
 | Build result | Meaning |
 |---|---|

@@ -2,10 +2,10 @@
 // Step definitions for features/ui/plant/plant.feature. Steps call Page Objects and assert here.
 
 import { DataTable, Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
-import { plantIdOf } from "../../../support/plant/plantData";
-import { confirmDialog } from "../../../ui/common/ConfirmDialog";
-import { PlantField, plantFormPage } from "../../../ui/plant/PlantFormPage";
-import { plantListPage } from "../../../ui/plant/PlantListPage";
+import { plantIdOf } from "@support/plant/plantData";
+import { confirmDialog } from "@ui/common/ConfirmDialog";
+import { PlantField, plantFormPage } from "@ui/plant/PlantFormPage";
+import { plantListPage } from "@ui/plant/PlantListPage";
 
 /** Texts read from the delete prompt while it was open. */
 const DELETE_PROMPT_ALIAS = { message: "deletePromptText", cancel: "deletePromptCancel", ok: "deletePromptOk" };

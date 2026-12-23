@@ -7,8 +7,8 @@ import { allureCypress } from "allure-cypress/reporter";
 import cypressOnFix from "cypress-on-fix";
 import { existsSync, rmSync } from "node:fs";
 import { release, type } from "node:os";
-import { CATEGORY_PATH, type CategoryPair } from "./src/test/api/category/categoryApi";
-import { registerSalesTasks } from "./src/test/support/sales/salesTasks";
+import { CATEGORY_PATH, type CategoryPair } from "@api/category/categoryApi";
+import { registerSalesTasks } from "@support/sales/salesTasks";
 
 const ALLURE_RESULTS = "allure-results";
 
@@ -53,6 +53,7 @@ export default defineConfig({
     env: {
       adminPass: requiredEnv("ADMIN_PASSWORD"),
       clientPass: requiredEnv("CLIENT_PASSWORD"),
+      testClientPass: process.env.TEST_CLIENT_PASSWORD,
     },
 
     async setupNodeEvents(cypressOn, config) {
