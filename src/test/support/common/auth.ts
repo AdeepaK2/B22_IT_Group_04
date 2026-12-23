@@ -1,9 +1,9 @@
 // Area: SHARED (all modules). Login preconditions, written once.
 // Credentials come from cypress.config.ts (expose / env), never from a test or step definition.
 
-import { adminAuthApi, LoginData } from "../../api/admin/adminAuthApi";
-import { clientAuthApi } from "../../api/client-auth/clientAuthApi";
-import { ApiResponse } from "../../api/common/apiClient";
+import { adminAuthApi, LoginData } from "@api/admin/adminAuthApi";
+import { clientAuthApi, RegisterRequest } from "@api/client-auth/clientAuthApi";
+import { ApiResponse } from "@api/common/apiClient";
 
 /** Alias names for the tokens of the current scenario (Cypress clears aliases between tests). */
 export const ADMIN_TOKEN_ALIAS = "adminToken";
@@ -27,20 +27,47 @@ export function loginAsAdmin(): Cypress.Chainable<LoginData> {
     .then((response) => loginData("Admin", username, response));
 }
 
-export function loginAsClient(): Cypress.Chainable<LoginData> {
-  const username: string = Cypress.expose("clientUser");
-  return cy
-    .env(["clientPass"])
-    .then(({ clientPass }) => clientAuthApi.login(username, clientPass))
-    .then((response) => loginData("Client", username, response));
+type ClientProfile = Omit<RegisterRequest, "password" | "confirmPassword">;
+
+/** Named test Clients persist between runs. A conflict is safe only if the subsequent login succeeds. */
+function registerTestClient(username: string, password: string) {
+  return cy.fixture<ClientProfile>("payloads/client-auth/client-account.json").then((profile) => {
+    const account = {
+      ...profile,
+      username,
+      email: profile.email.replace("{username}", username),
+      password,
+      confirmPassword: password,
+    };
+    return clientAuthApi.register(account, true).then(({ status }) => {
+      if (status !== 201 && status !== 409) {
+        throw new Error(`Could not register Client "${username}": HTTP ${status}`);
+      }
+    });
+  });
+}
+
+export function loginAsClient(username: string = Cypress.expose("clientUser")): Cypress.Chainable<LoginData> {
+  const seeded = username === Cypress.expose("clientUser");
+  const key = seeded ? "clientPass" : "testClientPass";
+  return cy.env([key]).then((credentials) => {
+    const password = credentials[key];
+    if (!password) throw new Error(`Missing ${seeded ? "CLIENT_PASSWORD" : "TEST_CLIENT_PASSWORD"} for Client login.`);
+    if (!seeded) registerTestClient(username, password);
+    return clientAuthApi.login(username, password).then((response) => loginData("Client", username, response));
+  });
+}
+
+export function clientTokenFor(username: string): Cypress.Chainable<string> {
+  return loginAsClient(username).then(({ token }) => token);
 }
 
 export function adminToken(): Cypress.Chainable<string> {
-  return cy.get<string>(`@${ADMIN_TOKEN_ALIAS}`);
+  return cy.get<string>(`@${ADMIN_TOKEN_ALIAS}`, { log: false });
 }
 
 export function clientToken(): Cypress.Chainable<string> {
-  return cy.get<string>(`@${CLIENT_TOKEN_ALIAS}`);
+  return cy.get<string>(`@${CLIENT_TOKEN_ALIAS}`, { log: false });
 }
 
 /**

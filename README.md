@@ -40,7 +40,7 @@ Flow: **feature file → step definition → page object (UI) / API client (API)
 
 ## How to run – step by step
 
-You need **Java 21**, **MySQL 8** (running) and **Node.js**. Two terminals: one runs the app, one runs the tests.
+You need **Java 21**, **MySQL 8** (running) and **Node.js** (24 recommended). Two terminals: one runs the app, one runs the tests.
 
 **One-time setup**
 
@@ -48,7 +48,8 @@ You need **Java 21**, **MySQL 8** (running) and **Node.js**. Two terminals: one 
    ```bash
    npm install
    ```
-2. Make sure a MySQL database named `qa_training_app` exists. If you have run the app before, it already does.
+2. Use a dedicated test database. Category, Plant and Sales tests delete all sales, plants and categories.
+   Make sure a MySQL database named `qa_training_app` exists. If you have run the app before, it already does.
    If not, in MySQL (in MySQL Shell, type `\sql` first):
    ```sql
    CREATE DATABASE qa_training_app;
@@ -56,13 +57,17 @@ You need **Java 21**, **MySQL 8** (running) and **Node.js**. Two terminals: one 
 3. Create your secrets file: copy `.env.example` to `.env` (repo root) and fill it in:
    ```
    DB_USERNAME=root
-   DB_PASSWORD=root
+   DB_PASSWORD=<your MySQL password>
    JWT_SECRET=<any 32+ random characters>
-   ADMIN_PASSWORD=Admin@123
-   CLIENT_PASSWORD=User@123
+   ADMIN_PASSWORD=<seeded Admin password>
+   CLIENT_PASSWORD=<seeded Client password>
+   TEST_CLIENT_PASSWORD=<password for additional test Clients>
    ```
-   `DB_USERNAME` / `DB_PASSWORD` = the MySQL account you log in with; the last two are the app's default
-   accounts. No comments on the same line as a value. `.env` is git-ignored – never commit it.
+   Use the existing passwords for previously created accounts. On a fresh database, choose a separate
+   `TEST_CLIENT_PASSWORD` that meets the Client registration rules. Keep `.env` private and git-ignored.
+   Cypress reads the same file (`cypress.config.ts`): the Sales tests use the DB account to give sales a
+   fixed sold time. The task uses `SPRING_DATASOURCE_URL` when set. Otherwise `DB_HOST`, `DB_PORT` and
+   `DB_NAME` default to `localhost`, `3306` and `qa_training_app`. Keep them aligned with `application.yml`.
 
 **Every time**
 
@@ -99,17 +104,38 @@ Files currently added to other areas by Category (224110P) – owners, please ex
 | `api/admin/adminAuthApi.ts` | ADM – Lasitha | `login()` |
 | `api/client-auth/clientAuthApi.ts` | REG – Dinusha | `login()` |
 | `api/plant/plantApi.ts`, `support/plant/plantData.ts`, `resources/payloads/plant/plant.json` | PLT – Renulucshmi | create / list / delete plant |
-| `api/sales/salesApi.ts`, `support/sales/salesData.ts` | SAL – Nethmal | list / delete sale (clean-up only) |
+| `api/sales/salesApi.ts`, `support/sales/salesData.ts` | SAL – Nethmal | create, list and delete sales, including fixture cleanup |
 | `ui/catalog/PlantDetailsPage.ts` | SHP – Dinushi | `visit()`, `category()` |
 
-**Test data:** run the suite against a test database. The original `@category` and `@plant` scenarios
+Files added to other areas by Sales (224065F) – owners, please extend them:
+
+| File | Area / owner | What is there |
+|---|---|---|
+| `api/catalog/purchaseApi.ts` | SHP – Dinushi | `buy()`, `list()` (Client purchases) |
+| `api/client-auth/clientAuthApi.ts` | REG – Dinusha | `register()` |
+| `api/plant/plantApi.ts`, `support/plant/plantData.ts` | PLT – Renulucshmi | `inStock()`, price/stock in `createPlant()`, `setPlantStock()`, `stockOf()` |
+| `ui/plant/PlantListPage.ts`, `ui/plant/PlantFormPage.ts` | PLT – Renulucshmi | stock column, Edit; quantity + Save |
+| `ui/admin/AdminLoginPage.ts`, `ui/admin/DashboardPage.ts` | ADM – Lasitha | `heading()`; `visit()` |
+
+Shared pieces added by Sales: `ui/common/AdminNav.ts` (left navigation), `ConfirmDialog.cancel()`,
+`step_definitions/common/navigation.steps.ts` (address, tab title, guest, navigation), and in
+`common/test-data.steps.ts` the steps `the following plants exist:`, `the following sales exist, oldest first:`,
+`plant "X" has stock N` and `plant "X" should have stock N`.
+
+**Test data:** run the suite against a test database. All Sales, Plant and regular Category scenarios
 delete all sales, plants and categories before and after each scenario (their checks need empty lists).
-The two `@concurrency` scenarios clean up only the records they create, including after assertion failures.
+The two Category concurrency scenarios clean up only the records they create, including after assertion failures.
 
 **Every module must create its own data – never rely on the app's seeded plants, categories or sales.**
-Category and Plant wipe them, so a test that expects seeded data passes or fails depending on which
+Category, Plant and Sales wipe them, so a test that expects seeded data passes or fails depending on which
 feature ran before it. Build your preconditions with the shared steps in `step_definitions/common/test-data.steps.ts`
 (`the following categories exist:`, `the following plants exist:`, `plant … belongs to category …`).
+
+Sales notes: the API stamps every sale with the current time, so a sale with a `sold at` value is moved to that
+time in the database by a Node task (`support/sales/salesTasks.ts`, needs the DB account above). The Client
+accounts named in Sales test data (`qa_buyer`, `qa_other`, `api_buyer`) are registered on first use and reused,
+because users cannot be deleted. The shared helper in `support/common/auth.ts` uses `TEST_CLIENT_PASSWORD`
+for registration and login. Changing the variable alone leaves existing accounts with their original password.
 
 ## Running the tests
 
@@ -139,6 +165,7 @@ Replace `<module>` with the folder name: `admin`, `category`, `plant`, `sales`, 
 | `npm test -- --spec "src/test/features/ui/<module>/*.feature"` | that module's UI features only |
 | `npm run test:category` | shortcut for Category (API, UI and concurrency) |
 | `npm run test:category:concurrency` | the two Category concurrency regressions only |
+| `npm run test:sales` | Sales API and UI (15 scenarios each) |
 
 Example: `npm test -- --spec "src/test/features/**/plant/*.feature"`
 
@@ -195,21 +222,37 @@ TEST_MODULE=category TEST_LAYER=api npm run test:ci
 - `npm run report` builds and opens the Allure report (see below).
 - The two `@BUG_CAT_` scenarios are **expected to fail**: they reproduce reported bugs
   (both writes succeed when they overlap, giving a third category level or a duplicate category).
-  Any other failure is new and needs checking.
+- Plant regressions cover low-stock badges (`@BUG_PLANT_001`), zero prices (`@BUG_PLANT_002`) and
+  pagination (`@BUG_PLANT_003`).
+- Sales case `TC_UI_SALES_004` reproduces `BUG_SALES_003` when the app sends the impossible date
+  `2026-02-30` to the API and displays a `soldFrom` error. Run it with `npm run test:sales -- --expose tags=@BUG_SALES_003`.
+- Sales case `TC_API_SALES_014` sets and verifies three units in stock before deletion. The test checks
+  that deleting a two-unit purchase restores five units. It does not test the original purchase deduction.
 
 ## Allure report
 
 Every `cypress run` writes fresh results to `allure-results/` (the previous run's results are cleared).
-Then, from the repo root (needs Java, which the app already needs):
+For a Sales-only report, start the app and run these commands separately from the repo root.
+Generate the report even when Cypress returns a failing exit code. A new test run replaces the raw results.
+
+```bash
+npm run test:sales
+npm run report:single
+```
+
+Open [the standalone report](reports/allure/index.html) directly in a browser. It includes both Sales
+layers and any failure screenshots. The following commands also work for the other modules.
 
 | Command | Does |
 |---|---|
 | `npm run report` | builds the HTML report and opens it in the browser |
 | `npm run report:generate` | builds the report into `allure-report/` only |
 | `npm run report:open` | opens an already built report |
+| `npm run report:single` | builds a standalone HTML file at `reports/allure/index.html` |
 
 In the report, each scenario is named by its test case ID (e.g. `TC_API_CAT_001 – …`) and grouped by
-module and API/UI, with the Gherkin steps, every request and assertion, and a screenshot of a failure.
+module and API/UI, with Gherkin steps, request methods, routes, status codes, assertions and failure screenshots.
+Raw request and response parameters are omitted to keep login credentials and tokens out of the report.
 Failed assertions are listed under **Assertion failures — requires triage**: a failed assertion can come
 from a product defect, wrong test data, a wrong expected result or a test code defect, so check each one
 before raising a bug. Other errors are listed under **Test defects**.
@@ -220,6 +263,9 @@ so put your feature files in your module folder and tag scenarios with their ID 
 
 The pipeline is in [`Jenkinsfile`](Jenkinsfile). For each build it installs the packages, starts the app
 (port 8080, its own database `qa_training_app_ci`), runs Cypress and publishes the Allure report.
+Stop any local app on port 8080 first. CI refuses to reuse an app whose database it cannot verify.
+The Jenkins configuration maps `TEST_CLIENT_PASSWORD` to the secret text credential
+`qa-test-client-password`. Restart the local Jenkins after updating `.env` to reload credentials.
 
 | Build result | Meaning |
 |---|---|

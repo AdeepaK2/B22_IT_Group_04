@@ -1,10 +1,12 @@
-// Area: SHARED (all modules). Data preconditions created through the API, written once.
-// Any module that needs categories or plants reuses these steps instead of writing its own.
+// Area: SHARED (all modules). Data preconditions created through the API, written once, and the
+// matching stock check. Any module that needs categories, plants or sales reuses these steps
+// instead of writing its own.
 
-import { DataTable, Given } from "@badeball/cypress-cucumber-preprocessor";
-import { adminToken } from "../../support/common/auth";
-import { categoryIdOf, createCategory } from "../../support/category/categoryData";
-import { createPlant } from "../../support/plant/plantData";
+import { DataTable, Given, Then } from "@badeball/cypress-cucumber-preprocessor";
+import { adminToken } from "@support/common/auth";
+import { categoryIdOf, createCategory } from "@support/category/categoryData";
+import { createPlant, setPlantStock, stockOf } from "@support/plant/plantData";
+import { ADMIN_CUSTOMER, createSale, SaleRow } from "@support/sales/salesData";
 
 /**
  * | name    | parent |
@@ -38,4 +40,41 @@ Given("the following plants exist:", (table: DataTable) => {
       );
     });
   });
+});
+
+/** Added by 224065F (Sales). Sets the stock of a plant created earlier in the scenario. */
+Given("plant {string} has stock {int}", (plantName: string, quantity: number) => {
+  adminToken().then((token) => setPlantStock(token, plantName, quantity));
+});
+
+/**
+ * Added by 224065F (Sales). Rows are created in order, so the last row is the newest sale.
+ * | sale | plant       | quantity | customer | sold at              |
+ * | S1   | Snake Plant | 1        | Admin    | 2026-11-15T23:59:59Z |
+ * | S2   | Monstera    | 2        | qa_buyer |                      |
+ * customer: "Admin" = sale made in the Admin App; any other value = purchase by that Client.
+ * sale (a name later steps use, default = plant name) and sold at (UTC instant) are optional columns.
+ */
+Given("the following sales exist, oldest first:", (table: DataTable) => {
+  adminToken().then((token) => {
+    table.hashes().forEach((row) => createSale(token, row as unknown as SaleRow));
+  });
+});
+
+/** Added by 224065F (Sales). Creates Admin sales "#1" (oldest) to "#<count>" (newest) of one unit each. */
+Given(
+  "{int} Admin sales of one {string} each exist, numbered from #1 as the oldest",
+  (count: number, plantName: string) => {
+    adminToken().then((token) => {
+      for (let number = 1; number <= count; number++) {
+        createSale(token, { sale: `#${number}`, plant: plantName, quantity: "1", customer: ADMIN_CUSTOMER });
+      }
+    });
+  },
+);
+
+Then("plant {string} should have stock {int}", (plantName: string, expectedStock: number) => {
+  adminToken()
+    .then((token) => stockOf(token, plantName))
+    .then((stock) => assert.strictEqual(stock, expectedStock, `stock of plant "${plantName}"`));
 });

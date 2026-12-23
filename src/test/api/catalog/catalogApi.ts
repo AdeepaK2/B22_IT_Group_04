@@ -1,5 +1,5 @@
 // Area: SHP – Plant Catalog (owner: Dinushi). Guest lookup for the category filter regression.
-import { apiRequest, PageOf } from "../common/apiClient";
+import { apiRequest, PageOf } from "@api/common/apiClient";
 
 interface CatalogPlant {
   id: number;

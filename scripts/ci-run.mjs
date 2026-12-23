@@ -75,6 +75,9 @@ async function main() {
   }
   let app;
   if (await appIsUp()) {
+    if (process.env.SPRING_DATASOURCE_URL) {
+      throw new Error(`An app is already running at ${BASE_URL}. Stop it so CI can start the app with its own database.`);
+    }
     console.log(`[ci] App already running at ${BASE_URL} – using it.`);
   } else {
     console.log(`[ci] Starting the app (log: ${APP_LOG}) …`);

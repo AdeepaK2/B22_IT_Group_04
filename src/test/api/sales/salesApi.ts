@@ -2,7 +2,7 @@
 // API client for /api/admin/sales (SRS 6.5). Sends requests and returns the response – no assertions here.
 // list / remove were first added by 224110P (Category) for clean-up.
 
-import { apiRequest, ApiResponse, PageOf } from "../common/apiClient";
+import { apiRequest, ApiResponse, PageOf } from "@api/common/apiClient";
 
 export type CustomerType = "ADMIN" | "CLIENT";
 

@@ -2,8 +2,8 @@
 // Every module's When step stores its response with .as("response") and reuses these Then steps.
 
 import { Then } from "@badeball/cypress-cucumber-preprocessor";
-import { ApiBody, mediaType } from "../../api/common/apiClient";
-import { lastResponse } from "../../support/common/aliases";
+import { ApiBody, mediaType } from "@api/common/apiClient";
+import { lastResponse } from "@support/common/aliases";
 
 Then("the response content type should be {string}", (expectedType: string) => {
   lastResponse<ApiBody>().then((response) => {
@@ -47,5 +47,11 @@ Then("the response error for {string} should be {string}", (field: string, expec
 Then("the response should not contain data", () => {
   lastResponse<ApiBody>().then((response) => {
     assert.notProperty(response.body, "data", "response body");
+  });
+});
+
+Then("the response should not contain errors", () => {
+  lastResponse<ApiBody>().then((response) => {
+    assert.notProperty(response.body, "errors", "response body");
   });
 });
