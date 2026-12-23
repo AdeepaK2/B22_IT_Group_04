@@ -142,7 +142,7 @@ Feature: Plant Management in the Admin App
     And the admin is on the Plant list page
     When the admin deletes plant "Sold Palm" and confirms the prompt
     Then the delete prompt should have asked 'Are you sure you want to delete the plant "Sold Palm"?' with "Cancel" and "Delete" buttons
-    Then the plant page message should be "Plant cannot be deleted because it has sales records."
+    And the plant page message should be "Plant cannot be deleted because it has sales records."
     And plant "Sold Palm" should be listed
 
   @TC_UI_PLANTMGMT_015
@@ -151,5 +151,5 @@ Feature: Plant Management in the Admin App
     And the admin is on the Plant list page
     When the admin deletes plant "Unused Fern" and confirms the prompt
     Then the delete prompt should have asked 'Are you sure you want to delete the plant "Unused Fern"?' with "Cancel" and "Delete" buttons
-    Then the plant page message should be "Plant deleted successfully"
+    And the plant page message should be "Plant deleted successfully"
     And plant "Unused Fern" should not be listed

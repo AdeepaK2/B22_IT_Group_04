@@ -23,6 +23,7 @@ Feature: Plant Management API
       | Sort Mid Fern  | Cactus   | 50.00  | 5        |
     When the admin lists plants searching "Sort" sorted by "price" in "desc" order
     Then the response status code should be 200
+    And the response content type should be "application/json"
     And the listed plants should be, in order:
       | name           | price |
       | Sort High Fern | 100   |
@@ -32,6 +33,7 @@ Feature: Plant Management API
   Scenario Outline: Admin can create a plant via API with valid values - <case>
     When the admin creates a plant via API named "<name>" in category "Cactus" with price <price> and quantity <quantity>
     Then the response status code should be 201
+    And the response content type should be "application/json"
     And the response should be successful with message "Plant created successfully"
     And the returned plant should be "<name>" in category "Cactus" with price <price> and quantity <quantity>
     And the saved plant should be "<name>" in category "Cactus" with price <price> and quantity <quantity>
@@ -50,6 +52,7 @@ Feature: Plant Management API
   Scenario: Admin can create a plant via API when its quantity is zero
     When the admin creates a plant via API named "Dormant Fern" in category "Cactus" with price 10.00 and quantity 0
     Then the response status code should be 201
+    And the response content type should be "application/json"
     And the response should be successful with message "Plant created successfully"
     And the returned plant should be "Dormant Fern" in category "Cactus" with price 10.00 and quantity 0
     And the returned plant should be flagged as low stock
@@ -60,6 +63,7 @@ Feature: Plant Management API
     Given plant "Snake Plant" belongs to category "Cactus"
     When the admin creates a plant via API named "sNaKe pLaNt" in category "Cactus" with price 12.50 and quantity 5
     Then the response status code should be 409
+    And the response content type should be "application/json"
     And the response should fail with message "Validation failed"
     And the response error for "name" should be "Plant name already exists"
     And exactly 1 plant named "Snake Plant" should exist
@@ -67,6 +71,7 @@ Feature: Plant Management API
   Scenario Outline: Admin cannot create a plant via API with an invalid value - <case>
     When the admin creates a plant via API named "<name>" in category "Cactus" with price <price> and quantity <quantity>
     Then the response status code should be 400
+    And the response content type should be "application/json"
     And the response should fail with message "Validation failed"
     And the response error for "<field>" should be "<error>"
     And exactly 0 plant named "<name>" should exist
@@ -95,6 +100,7 @@ Feature: Plant Management API
   Scenario: Admin cannot create a plant via API when categoryId refers to a main category
     When the admin creates a plant via API named "Wrong Category Palm" in category "Indoor" with price 10.00 and quantity 1
     Then the response status code should be 400
+    And the response content type should be "application/json"
     And the response should fail with message "Validation failed"
     And the response error for "categoryId" should be "Category must be a sub-category"
     And exactly 0 plant named "Wrong Category Palm" should exist
@@ -106,6 +112,7 @@ Feature: Plant Management API
       | API Edit Aloe | Cactus   | 20.00 | 3        |
     When the admin updates plant "API Edit Aloe" via API with price 30.25 and quantity 8
     Then the response status code should be 200
+    And the response content type should be "application/json"
     And the response should be successful with message "Plant updated successfully"
     And the returned plant should be "API Edit Aloe" in category "Cactus" with price 30.25 and quantity 8
     And the saved plant should be "API Edit Aloe" in category "Cactus" with price 30.25 and quantity 8
@@ -116,6 +123,7 @@ Feature: Plant Management API
     And plant "Sold Palm" has been sold once
     When the admin deletes plant "Sold Palm" via API
     Then the response status code should be 409
+    And the response content type should be "application/json"
     And the response should fail with message "Plant cannot be deleted because it has sales records."
     And fetching plant "Sold Palm" should return status 200
 
@@ -124,6 +132,7 @@ Feature: Plant Management API
     Given plant "API Unused Fern" belongs to category "Cactus"
     When the admin deletes plant "API Unused Fern" via API
     Then the response status code should be 200
+    And the response content type should be "application/json"
     And the response should be successful with message "Plant deleted successfully"
     And fetching plant "API Unused Fern" should return status 404
     And fetching plant "API Unused Fern" should fail with message "Plant not found"
@@ -132,6 +141,7 @@ Feature: Plant Management API
   Scenario: Guest cannot retrieve Admin plants via API when no token is provided
     When a guest requests the Admin plant list without a token
     Then the response status code should be 401
+    And the response content type should be "application/json"
     And the response should fail with message "Authentication required"
     And the response should not contain data
 
@@ -140,6 +150,7 @@ Feature: Plant Management API
     Given the client is authenticated with the API
     When the client tries to create a plant named "Forbidden Fern" in category "Cactus" with price 12.50 and quantity 4
     Then the response status code should be 403
+    And the response content type should be "application/json"
     And the response should fail with message "You do not have permission to access this resource"
     And exactly 0 plant named "Forbidden Fern" should exist
 
@@ -161,6 +172,7 @@ Feature: Plant Management API
       | Page Plant 12  | Cactus   | 10.00 | 5        |
     When the admin lists plants page 2 with 10 per page sorted by "name" in "asc" order
     Then the response status code should be 200
+    And the response content type should be "application/json"
     And the listed plants should be, in order:
       | name          | price |
       | Page Plant 11 | 10    |
