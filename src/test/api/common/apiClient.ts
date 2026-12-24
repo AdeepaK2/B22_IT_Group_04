@@ -35,10 +35,15 @@ export interface ApiRequestOptions {
   token?: string;
   body?: Cypress.RequestBody;
   qs?: Record<string, string | number | boolean>;
+  /** Extra headers, e.g. WEB_PAGE_HEADERS for a request the web pages send (added by 224065F, Sales). */
+  headers?: Record<string, string>;
 }
 
-export function apiHeaders(options: Pick<ApiRequestOptions, "token" | "body">): Record<string, string> {
-  const headers: Record<string, string> = { Accept: "application/json" };
+/** Header the Admin/Client web pages add to every API call (ui/common/js/api.js). */
+export const WEB_PAGE_HEADERS: Readonly<Record<string, string>> = { "X-Requested-With": "XMLHttpRequest" };
+
+export function apiHeaders(options: Pick<ApiRequestOptions, "token" | "body" | "headers">): Record<string, string> {
+  const headers: Record<string, string> = { Accept: "application/json", ...options.headers };
   if (options.token) {
     headers.Authorization = `Bearer ${options.token}`;
   }
@@ -59,7 +64,11 @@ export function mediaType(contentType: string | string[] | null | undefined): st
 }
 
 export function apiRequest<T = unknown>(options: ApiRequestOptions): Cypress.Chainable<ApiResponse<T>> {
+  // Cypress's default request log includes passwords and bearer tokens in Allure.
+  // Keep the route and status for diagnostics without serializing headers or bodies.
+  const route = `${options.method} ${options.url}`;
   return cy.request<ApiBody<T>>({
+    log: false,
     method: options.method,
     url: options.url,
     headers: apiHeaders(options),
@@ -67,5 +76,8 @@ export function apiRequest<T = unknown>(options: ApiRequestOptions): Cypress.Cha
     qs: options.qs,
     // Negative tests expect 4xx codes: the step definition decides what is a failure.
     failOnStatusCode: false,
+  }).then((response) => {
+    Cypress.log({ name: "request", message: `${route} → ${response.status}` });
+    return response;
   });
 }

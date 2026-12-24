@@ -1,9 +1,9 @@
 // Area: PLT – Plant Management (owner: Prakasan.R, 224152U).
 // Minimal helpers added by 224110P (Category) for "plant X belongs to category Y" and for clean-up.
-// Price/stock overrides and setPlantStock() added by 224065F (Sales) for stock preconditions.
+// Price/stock overrides, stockOf() and setPlantStock() added by 224065F (Sales).
 // Extend THIS file – do not create another plant data helper.
 
-import { MAX_PAGE_SIZE } from "@api/common/apiClient";
+import { MAX_PAGE_SIZE, mediaType } from "@api/common/apiClient";
 import { plantApi, PlantRequest } from "@api/plant/plantApi";
 import { plantIdAlias } from "@support/common/aliases";
 import { recordCreated } from "@support/common/createdRecords";
@@ -32,6 +32,20 @@ export function createPlant(token: string, name: string, categoryId: number, ove
 /** The real ID of a plant created earlier in this scenario. */
 export function plantIdOf(name: string): Cypress.Chainable<number> {
   return cy.get<number>(`@${plantIdAlias(name)}`);
+}
+
+/** Reads the stock of a plant created earlier in the scenario. */
+export function stockOf(token: string, plant: string): Cypress.Chainable<number> {
+  return plantIdOf(plant)
+    .then((id) => plantApi.getById(token, id))
+    .then((response) => {
+      const type = mediaType(response.headers["content-type"]);
+      const quantity = response.body?.data?.quantity;
+      if (response.status !== 200 || type !== "application/json" || response.body?.success !== true || typeof quantity !== "number") {
+        throw new Error(`Could not read stock of plant "${plant}": HTTP ${response.status}, ${type}, expected a successful response with numeric quantity`);
+      }
+      return quantity;
+    });
 }
 
 /** Sets the stock of a plant created earlier in this scenario, keeping its other values (a precondition). */
