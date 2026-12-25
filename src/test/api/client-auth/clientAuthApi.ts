@@ -1,7 +1,6 @@
-// Area: REG – Client Registration & Login (owner: Dinusha).
-// Minimal method added by 224110P (Category) for TC_API_CAT_015 (a Client token must be refused).
-// register() added by 224065F (Sales) to create the Client accounts named in Sales test data (qa_buyer …).
-// Extend THIS file (logout, me …) – do not create another client auth client.
+// Area: REG – Client Registration & Login (owner: Dinusha, 225034T).
+// API client for Client authentication and registration endpoints (SRS 7.1, 7.2).
+// Sends requests and returns the response – no assertions here.
 
 import { apiRequest, ApiResponse, WEB_PAGE_HEADERS } from "@api/common/apiClient";
 import { LoginData } from "@api/admin/adminAuthApi";
@@ -14,6 +13,18 @@ export interface RegisterRequest {
   confirmPassword: string;
 }
 
+export type RegisterPayload = Partial<RegisterRequest> & { role?: string };
+
+export interface RegisteredUser {
+  id: number;
+  username: string;
+  fullName: string;
+  email: string;
+  role: string;
+  status: string;
+  registeredAt: string;
+}
+
 class ClientAuthApi {
   private readonly loginPath = "/api/client/public/auth/login";
   private readonly registerPath = "/api/client/public/auth/register";
@@ -22,10 +33,24 @@ class ClientAuthApi {
     return apiRequest<LoginData>({ method: "POST", url: this.loginPath, body: { username, password } });
   }
 
-  /** fromWebPage = true sends the request exactly as the Client App's Register page does. */
-  register(body: RegisterRequest, fromWebPage = false): Cypress.Chainable<ApiResponse<unknown>> {
+  /**
+   * Sends POST /api/client/public/auth/register.
+   * fromWebPage = true adds X-Requested-With: XMLHttpRequest (as the Client App's Register page does)
+   * for precondition account setup; direct API tests leave it false.
+   */
+  register(
+    body: RegisterPayload,
+    fromWebPage = false,
+    token?: string,
+  ): Cypress.Chainable<ApiResponse<RegisteredUser>> {
     const headers = fromWebPage ? { ...WEB_PAGE_HEADERS } : undefined;
-    return apiRequest<unknown>({ method: "POST", url: this.registerPath, body: { ...body }, headers });
+    return apiRequest<RegisteredUser>({
+      method: "POST",
+      url: this.registerPath,
+      token,
+      body: { ...body },
+      headers,
+    });
   }
 }
 
