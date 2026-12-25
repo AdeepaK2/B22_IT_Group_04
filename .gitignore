@@ -14,6 +14,7 @@ reports/
 
 # Local settings and secrets
 .env
+compose.yaml
 cypress.env.json
 
 # OS / editor
