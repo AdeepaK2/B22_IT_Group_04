@@ -8,6 +8,14 @@ class PlantListPage {
   readonly path = "/admin/plants";
   private readonly table = '[data-testid="plants-table"]';
   private readonly plantNameCells = '[data-testid="plants-table"] tbody tr[data-id] .plant-name';
+  private readonly priceCell = ".plant-price";
+  private readonly quantityColumn = ".plant-quantity";
+  private readonly quantityValue = ".plant-quantity .quantity-value";
+  private readonly quantityBadgeLabel = ".plant-quantity .badge";
+  private readonly subCategoryLabel = ".category-sub";
+  private readonly mainCategoryLabel = ".category-main";
+  private readonly editButton = "a.btn-edit";
+  private readonly deleteButton = "button.btn-delete";
   private readonly searchInput = '[data-testid="plant-search"]';
   private readonly searchButton = '[data-testid="plant-search-button"]';
   private readonly categoryFilter = '[data-testid="plant-category-filter"]';
@@ -58,33 +66,38 @@ class PlantListPage {
   }
 
   price(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
-    return this.row(name).find(".plant-price");
+    return this.row(name).find(this.priceCell);
   }
 
   /** The number shown in the Quantity column (without the "Low" badge). */
   stock(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
-    return this.row(name).find(".plant-quantity .quantity-value");
+    return this.row(name).find(this.quantityValue);
   }
 
   quantityCell(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
-    return this.row(name).find(".plant-quantity");
+    return this.row(name).find(this.quantityColumn);
+  }
+
+  /** The badge next to the quantity, e.g. "Low". */
+  quantityBadge(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
+    return this.row(name).find(this.quantityBadgeLabel);
   }
 
   subCategory(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
-    return this.row(name).find(".category-sub");
+    return this.row(name).find(this.subCategoryLabel);
   }
 
   mainCategory(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
-    return this.row(name).find(".category-main");
+    return this.row(name).find(this.mainCategoryLabel);
   }
 
   edit(name: string): void {
-    this.row(name).find("a.btn-edit").click();
+    this.row(name).find(this.editButton).click();
   }
 
   /** Clicks Delete on the row and waits for the confirmation prompt. */
   clickDelete(name: string): void {
-    confirmDialog.openWith(() => this.row(name).find("button.btn-delete").click());
+    confirmDialog.openWith(() => this.row(name).find(this.deleteButton).click());
   }
 
   confirmDelete(): void {
