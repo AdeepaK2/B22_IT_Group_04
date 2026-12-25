@@ -8,7 +8,6 @@ import cypressOnFix from "cypress-on-fix";
 import { existsSync, rmSync } from "node:fs";
 import { release, type } from "node:os";
 import { CATEGORY_PATH, type CategoryPair } from "@api/category/categoryApi";
-import { registerClientAuthTasks } from "@support/client-auth/clientAuthTasks";
 import { registerSalesTasks } from "@support/sales/salesTasks";
 
 const ALLURE_RESULTS = "allure-results";
@@ -109,7 +108,6 @@ export default defineConfig({
       });
       on("file:preprocessor", createBundler({ plugins: [createEsbuildPlugin(config)] }));
       registerSalesTasks(on, config);
-      registerClientAuthTasks(on);
       return config;
     },
   },
