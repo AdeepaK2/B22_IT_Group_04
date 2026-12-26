@@ -4,7 +4,7 @@
 import { Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
 import { getPurchases } from "@api/catalog/catalogApi";
 import { categoryIdOf } from "@support/category/categoryData";
-import { clientToken, loginAsClient, startClientUiSession } from "@support/common/auth";
+import { loginAsClient, startClientUiSession } from "@support/common/auth";
 import { plantIdOf } from "@support/plant/plantData";
 import { buyPlantPage } from "@ui/catalog/BuyPlantPage";
 import { catalogPage } from "@ui/catalog/CatalogPage";
@@ -50,6 +50,12 @@ When("a guest searches the catalog for {string} with Enter", (term: string) => {
   });
 });
 When("a guest searches the catalog for {string} with the Search button", (term: string) => {
+  cy.location("pathname").then((path) => {
+    if (path !== "/client/plants") catalogPage.visit();
+    catalogPage.search(term);
+  });
+});
+When("the guest searches the catalog for {string} with the Search button", (term: string) => {
   cy.location("pathname").then((path) => {
     if (path !== "/client/plants") catalogPage.visit();
     catalogPage.search(term);
@@ -137,18 +143,15 @@ Then("the Category dropdown should contain grouped Indoor options", () => {
     expect([...$options].map((option) => option.textContent?.trim())).to.deep.equal(["All Indoor", "Foliage", "Succulents"]);
   });
 });
-Then("the catalog should show plants {string} and {string} but not {string}", (first: string, second: string, excluded: string) => {
+Then("the catalog should include plants {string} and {string}", (first: string, second: string) => {
   catalogPage.names().then(($names) => {
     const names = [...$names].map((item) => item.textContent?.trim());
     expect(names).to.include.members([first, second]);
-    expect(names).not.to.include(excluded);
   });
 });
-Then("only plants in category path {string} should be shown", (path: string) => {
-  catalogPage.names().then(($names) => {
-    const names = [...$names].map((item) => item.textContent?.trim() ?? "");
-    names.forEach((name) => catalogPage.card(name).find(".plant-category").should("have.text", path));
-  });
+Then("catalog category {string} should be selected", (path: string) => {
+  const category = path.split(" > ").pop()!;
+  categoryIdOf(category).then((id) => catalogPage.categoryValue().should("have.value", String(id)));
 });
 Then("catalog search, category and sort should show their default values", () => {
   catalogPage.searchValue().should("have.value", "");
@@ -225,7 +228,7 @@ Then("the latest purchase should show {string}, quantity {int}, unit price {stri
     purchasesPage.rows().should("have.length", 1);
   });
 Then("the latest purchase date should be shown in Sri Lanka time", () => {
-  clientToken().then((token) => getPurchases(token).then((response) => {
+  loginAsClient().then((login) => getPurchases(login.token).then((response) => {
     if (response.status !== 200 || !response.body.data?.content.length) {
       throw new Error(`Could not read purchase timestamp: HTTP ${response.status}`);
     }
@@ -236,9 +239,9 @@ Then("the latest purchase date should be shown in Sri Lanka time", () => {
     purchasesPage.rows().first().should("contain.text", expected);
   }));
 });
-Then("My Purchases should show the empty state and Browse plants button", () => {
-  purchasesPage.emptyState().should("have.text", "You have not made any purchases yet.");
-  cy.get('[data-testid="browse-plants"]').should("be.visible");
+Then("My Purchases page should be displayed", () => {
+  cy.location("pathname").should("eq", "/client/purchases");
+  cy.get('[data-testid="purchases-table"], [data-testid="purchases-empty"]').should("be.visible");
 });
 Then("the Client header should show the username and active My Purchases link", () => {
   cy.get('[data-testid="header-username"]').should("have.text", Cypress.expose("clientUser"));

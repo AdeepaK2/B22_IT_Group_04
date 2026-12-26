@@ -8,7 +8,7 @@ import { ApiResponse } from "@api/common/apiClient";
 import { plantIdOf } from "@support/plant/plantData";
 import { makePurchase } from "@api/catalog/catalogApi";
 
-const USERNAME = "catalog_b";
+const USERNAME = `catalog_b_${Date.now()}`;
 const PASSWORD = "CatalogB123";
 
 function registerIfMissing(): Cypress.Chainable<LoginData> {
@@ -20,7 +20,7 @@ function registerIfMissing(): Cypress.Chainable<LoginData> {
     return clientAuthApi
       .register({
         fullName: "Catalog Test Client B",
-        email: "catalog_b@qatraining.local",
+        email: `${USERNAME}@qatraining.local`,
         username: USERNAME,
         password: PASSWORD,
         confirmPassword: PASSWORD,
