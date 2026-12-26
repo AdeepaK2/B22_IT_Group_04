@@ -12,6 +12,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { createWriteStream, existsSync, mkdirSync } from "node:fs";
 import { win32 } from "node:path";
 import cypress from "cypress";
+import { javaPath } from "./java.mjs";
 
 const BASE_URL = "http://localhost:8080";
 const HEALTH_URL = `${BASE_URL}/api/health`;
@@ -40,7 +41,7 @@ async function appIsUp() {
 function startApp() {
   mkdirSync("logs", { recursive: true });
   const log = createWriteStream(APP_LOG);
-  const app = spawn("java", ["-jar", "qa-training-app.jar"], { cwd: APP_DIR, stdio: ["ignore", "pipe", "pipe"] });
+  const app = spawn(javaPath(), ["-jar", "qa-training-app.jar"], { cwd: APP_DIR, stdio: ["ignore", "pipe", "pipe"] });
   app.stdout.pipe(log);
   app.stderr.pipe(log);
   return app;
