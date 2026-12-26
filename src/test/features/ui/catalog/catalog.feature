@@ -72,7 +72,7 @@ Feature: Plant Catalog and Purchasing UI
     And all catalog plants should be shown
 
   @TC_UI_PLANT_005
-  Scenario: Guest sorts plants by descending price and sees formatted prices
+  Scenario: Guest sees formatted prices after choosing descending sort
     Given the following categories exist:
       | name       | parent  |
       | Indoor     |         |
