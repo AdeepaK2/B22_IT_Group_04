@@ -14,7 +14,7 @@ const PASSWORD = "CatalogB123";
 function registerIfMissing(): Cypress.Chainable<LoginData> {
   return clientAuthApi.login(USERNAME, PASSWORD).then((login) => {
     if (login.status === 200 && login.body.data) return cy.wrap(login.body.data, { log: false });
-    if (login.status !== 401) {
+    if (login.status !== 401 && login.status !== 404) {
       throw new Error(`Could not check secondary Client account: HTTP ${login.status} – ${login.body.message}`);
     }
     return clientAuthApi

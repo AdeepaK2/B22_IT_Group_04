@@ -52,7 +52,7 @@ Feature: Plant Catalog and Purchasing API
   Scenario: Catalog rejects page zero
     When a guest requests catalog page zero
     Then the response status code should be 400
-    And the response should fail with message "Validation failed"
+    And the page-zero response should identify the invalid page
 
   @TC_API_PLANT_006
   Scenario: Catalog exposes stock labels and buying eligibility at the stock boundaries

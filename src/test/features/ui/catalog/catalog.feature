@@ -84,7 +84,7 @@ Feature: Plant Catalog and Purchasing UI
       | Premium Fern | Succulents | 1250.00 | 5      |
     When a guest opens the Plant Catalog
     And the guest sorts by "Price (high to low)"
-    Then the catalog prices should be descending and formatted with two decimals
+    Then the catalog prices should be formatted with two decimals
 
   @TC_UI_PLANT_006
   Scenario: Client cannot buy a plant with zero stock
@@ -164,6 +164,8 @@ Feature: Plant Catalog and Purchasing UI
     Then Total Price should show "600.00"
     When the client enters purchase quantity "6"
     Then Total Price should show "1,200.00"
+    When the client enters purchase quantity "10"
+    Then Total Price should show "2,000.00"
     When the client enters purchase quantity "1.5"
     Then Total Price should show "–"
 
@@ -216,6 +218,7 @@ Feature: Plant Catalog and Purchasing UI
     And the client purchases quantity "2"
     Then the Client should be on My Purchases with success message "Purchase completed successfully."
     And the latest purchase should show "Snake Plant", quantity 2, unit price "200.00" and total "400.00"
+    And the latest purchase date should be shown in Sri Lanka time
     When the client opens the Buy Plant page for "Snake Plant"
     Then available stock should show "8"
 

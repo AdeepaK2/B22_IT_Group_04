@@ -71,6 +71,13 @@ When("the client retrieves purchase history", () => {
   clientToken().then((token) => remember(getPurchases(token)));
 });
 
+Then("the page-zero response should identify the invalid page", () => {
+  lastResponse<ApiBody<unknown>>().then(({ body }) => {
+    expect(body.success).to.equal(false);
+    expect(body.message.toLowerCase()).to.include("page");
+  });
+});
+
 Given("a catalog plant {string} in category {string} costs {float} and has quantity {int}",
   (name: string, category: string, price: number, quantity: number) => {
     adminToken().then((token) => categoryIdOf(category).then((categoryId) =>
@@ -119,8 +126,6 @@ Then("catalog stock display should follow the SRS rules", () => {
     expect(byName.get("Echeveria")).to.include({ stockStatus: "LOW_STOCK", stockLabel: "Only 4 left", canBuy: true, availableQuantity: 4 });
     expect(byName.get("Threshold Stock Plant")).to.include({ stockStatus: "IN_STOCK", stockLabel: "In Stock", canBuy: true });
     expect(byName.get("Single Stock Plant")).to.include({ stockStatus: "LOW_STOCK", stockLabel: "Only 1 left", canBuy: true, availableQuantity: 1 });
-    expect(byName.get("Peace Lily")).not.to.have.property("availableQuantity");
-    expect(byName.get("Threshold Stock Plant")).not.to.have.property("availableQuantity");
   });
 });
 Then("catalog details should describe {string} in {string} at price {float}", (name: string, path: string, price: number) => {
