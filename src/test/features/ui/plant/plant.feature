@@ -74,7 +74,7 @@ Feature: Plant Management in the Admin App
 
   @TC_UI_PLANTMGMT_006
   Scenario: Admin sees only sub-categories in the Category dropdown on the Add Plant page
-    When the admin is on the Add Plant page
+    When the admin opens the Add Plant page
     Then the Category dropdown should start with "Select a category"
     And "Cactus" should be selectable under the group "Indoor"
     And "Indoor" should not be a selectable category

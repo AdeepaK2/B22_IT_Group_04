@@ -35,7 +35,10 @@ pipeline {
   environment {
     // CI gets its own database, so a build never wipes a member's local data (and vice versa).
     // Real environment variables override application.yml; MySQL creates the database on first start.
-    SPRING_DATASOURCE_URL = 'jdbc:mysql://localhost:3306/qa_training_app_ci?serverTimezone=UTC&createDatabaseIfNotExist=true'
+    DB_HOST = 'localhost'
+    DB_PORT = '3306'
+    DB_NAME = 'qa_training_app_ci'
+    SPRING_DATASOURCE_URL = "jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}?serverTimezone=UTC&createDatabaseIfNotExist=true"
   }
 
   stages {
@@ -57,7 +60,11 @@ pipeline {
             string(credentialsId: 'qa-app-jwt-secret', variable: 'JWT_SECRET'),
             string(credentialsId: 'qa-app-admin-password', variable: 'ADMIN_PASSWORD'),
             string(credentialsId: 'qa-app-client-password', variable: 'CLIENT_PASSWORD'),
+<<<<<<< HEAD
             string(credentialsId: 'qa-app-catalog-client-password', variable: 'CATALOG_CLIENT_PASSWORD')
+=======
+            string(credentialsId: 'qa-test-client-password', variable: 'TEST_CLIENT_PASSWORD')
+>>>>>>> origin/main
           ]) {
             // Reads TEST_MODULE / TEST_LAYER / TEST_TAGS / TEST_BROWSER (build parameters are env vars).
             code = cmd('node scripts/ci-run.mjs', true)

@@ -12,12 +12,20 @@ import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseEnv } from "node:util";
+import { javaPath } from "./java.mjs";
 
 const JENKINS_VERSION = "2.580.3"; // LTS
 const PLUGIN_MANAGER_VERSION = "2.17.0";
 const PORT = 9090;
 const LISTEN = process.env.JENKINS_LISTEN || "127.0.0.1"; // 0.0.0.0 = reachable from your network
+<<<<<<< HEAD
 const REQUIRED = ["JENKINS_ADMIN_PASSWORD", "DB_USERNAME", "DB_PASSWORD", "JWT_SECRET", "ADMIN_PASSWORD", "CLIENT_PASSWORD", "CATALOG_CLIENT_PASSWORD"];
+=======
+const REQUIRED = [
+  "JENKINS_ADMIN_PASSWORD", "DB_USERNAME", "DB_PASSWORD", "JWT_SECRET", "ADMIN_PASSWORD", "CLIENT_PASSWORD",
+  "TEST_CLIENT_PASSWORD",
+];
+>>>>>>> origin/main
 
 const repo = resolve(".");
 const envFile = join(repo, ".env");
@@ -68,7 +76,7 @@ function installPlugins() {
   if (existsSync(stamp) && readFileSync(stamp, "utf8") === sha256(list)) return;
   console.log("[jenkins] Installing plugins (first start takes a few minutes) …");
   const result = spawnSync(
-    "java",
+    javaPath(),
     ["-jar", pluginManager, "--war", war, "--plugin-download-directory", join(jenkinsHome, "plugins"),
       "--plugin-file", pluginFile],
     { stdio: "inherit" },
@@ -90,7 +98,7 @@ async function main() {
 
   console.log(`[jenkins] Starting Jenkins on http://localhost:${PORT} (user: admin, password: JENKINS_ADMIN_PASSWORD in .env)`);
   const jenkins = spawn(
-    "java",
+    javaPath(),
     ["-Djenkins.install.runSetupWizard=false", "-jar", war, `--httpPort=${PORT}`, `--httpListenAddress=${LISTEN}`],
     {
       stdio: "inherit",

@@ -30,6 +30,10 @@ When("the admin opens the Plant list page", () => {
   plantListPage.open();
 });
 
+When("the admin opens the Add Plant page", () => {
+  plantFormPage.visitAdd();
+});
+
 When("the admin searches plants for {string}", (text: string) => {
   plantListPage.search(text);
 });
@@ -96,11 +100,7 @@ Then("plant {string} should not be listed", (name: string) => {
 });
 
 Then("plant {string} should have a yellow {string} badge", (name: string, badge: string) => {
-  plantListPage
-    .quantityCell(name)
-    .find(".badge")
-    .should("have.text", badge)
-    .and("have.class", "text-bg-warning");
+  plantListPage.quantityBadge(name).should("have.text", badge).and("have.class", "text-bg-warning");
 });
 
 Then("plant {string} should not have a {string} badge", (name: string, badge: string) => {

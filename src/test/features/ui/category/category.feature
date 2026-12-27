@@ -174,5 +174,4 @@ Feature: Category Management in the Admin App
     When the admin renames the category to "Succulent" and saves
     Then the admin should be on the Category list page
     And the message "Category updated successfully" should be displayed
-    When a guest opens the Plant Details page for "Aloe Vera"
-    Then the Plant Details page should show category "Indoor > Succulent"
+    And a guest should see category "Indoor > Succulent" on the Plant Details page for "Aloe Vera"
