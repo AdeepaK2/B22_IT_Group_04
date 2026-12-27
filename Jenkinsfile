@@ -60,7 +60,11 @@ pipeline {
             string(credentialsId: 'qa-app-jwt-secret', variable: 'JWT_SECRET'),
             string(credentialsId: 'qa-app-admin-password', variable: 'ADMIN_PASSWORD'),
             string(credentialsId: 'qa-app-client-password', variable: 'CLIENT_PASSWORD'),
+<<<<<<< HEAD
+            string(credentialsId: 'qa-app-catalog-client-password', variable: 'CATALOG_CLIENT_PASSWORD')
+=======
             string(credentialsId: 'qa-test-client-password', variable: 'TEST_CLIENT_PASSWORD')
+>>>>>>> origin/main
           ]) {
             // Reads TEST_MODULE / TEST_LAYER / TEST_TAGS / TEST_BROWSER (build parameters are env vars).
             code = cmd('node scripts/ci-run.mjs', true)

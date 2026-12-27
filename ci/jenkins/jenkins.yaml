@@ -47,9 +47,15 @@ credentials:
               secret: "${CLIENT_PASSWORD}"
           - string:
               scope: GLOBAL
+<<<<<<< HEAD
+              id: "qa-app-catalog-client-password"
+              description: "Password of the catalog test client account"
+              secret: "${CATALOG_CLIENT_PASSWORD}"
+=======
               id: "qa-test-client-password"
               description: "Password for additional Client accounts registered by tests"
               secret: "${TEST_CLIENT_PASSWORD}"
+>>>>>>> origin/main
 
 # Allure command line used by the Allure plugin (same version as the repo's npm package).
 tool:
