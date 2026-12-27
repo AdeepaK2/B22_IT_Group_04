@@ -8,6 +8,7 @@ import cypressOnFix from "cypress-on-fix";
 import { existsSync, rmSync } from "node:fs";
 import { release, type } from "node:os";
 import { CATEGORY_PATH, type CategoryPair } from "@api/category/categoryApi";
+import { registerClientAuthTasks } from "@support/client-auth/clientAuthTasks";
 import { registerSalesTasks } from "@support/sales/salesTasks";
 
 const ALLURE_RESULTS = "allure-results";
@@ -53,7 +54,6 @@ export default defineConfig({
     env: {
       adminPass: requiredEnv("ADMIN_PASSWORD"),
       clientPass: requiredEnv("CLIENT_PASSWORD"),
-      catalogClientPass: requiredEnv("CATALOG_CLIENT_PASSWORD"),
       testClientPass: process.env.TEST_CLIENT_PASSWORD,
     },
 
@@ -109,6 +109,7 @@ export default defineConfig({
       });
       on("file:preprocessor", createBundler({ plugins: [createEsbuildPlugin(config)] }));
       registerSalesTasks(on, config);
+      registerClientAuthTasks(on);
       return config;
     },
   },
