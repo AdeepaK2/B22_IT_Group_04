@@ -56,7 +56,8 @@ pipeline {
             usernamePassword(credentialsId: 'qa-app-db', usernameVariable: 'DB_USERNAME', passwordVariable: 'DB_PASSWORD'),
             string(credentialsId: 'qa-app-jwt-secret', variable: 'JWT_SECRET'),
             string(credentialsId: 'qa-app-admin-password', variable: 'ADMIN_PASSWORD'),
-            string(credentialsId: 'qa-app-client-password', variable: 'CLIENT_PASSWORD')
+            string(credentialsId: 'qa-app-client-password', variable: 'CLIENT_PASSWORD'),
+            string(credentialsId: 'qa-app-catalog-client-password', variable: 'CATALOG_CLIENT_PASSWORD')
           ]) {
             // Reads TEST_MODULE / TEST_LAYER / TEST_TAGS / TEST_BROWSER (build parameters are env vars).
             code = cmd('node scripts/ci-run.mjs', true)

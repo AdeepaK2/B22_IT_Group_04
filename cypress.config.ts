@@ -45,6 +45,7 @@ export default defineConfig({
     env: {
       adminPass: requiredEnv("ADMIN_PASSWORD"),
       clientPass: requiredEnv("CLIENT_PASSWORD"),
+      catalogClientPass: requiredEnv("CATALOG_CLIENT_PASSWORD"),
     },
 
     async setupNodeEvents(cypressOn, config) {
