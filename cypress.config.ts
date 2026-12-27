@@ -53,11 +53,8 @@ export default defineConfig({
     env: {
       adminPass: requiredEnv("ADMIN_PASSWORD"),
       clientPass: requiredEnv("CLIENT_PASSWORD"),
-<<<<<<< HEAD
       catalogClientPass: requiredEnv("CATALOG_CLIENT_PASSWORD"),
-=======
       testClientPass: process.env.TEST_CLIENT_PASSWORD,
->>>>>>> origin/main
     },
 
     async setupNodeEvents(cypressOn, config) {

@@ -14,14 +14,6 @@ export interface RegisterRequest {
   confirmPassword: string;
 }
 
-export interface ClientRegistrationRequest {
-  fullName: string;
-  email: string;
-  username: string;
-  password: string;
-  confirmPassword: string;
-}
-
 class ClientAuthApi {
   private readonly loginPath = "/api/client/public/auth/login";
   private readonly registerPath = "/api/client/public/auth/register";
@@ -30,15 +22,10 @@ class ClientAuthApi {
     return apiRequest<LoginData>({ method: "POST", url: this.loginPath, body: { username, password } });
   }
 
-<<<<<<< HEAD
-  register(body: ClientRegistrationRequest): Cypress.Chainable<ApiResponse<unknown>> {
-    return apiRequest<unknown>({ method: "POST", url: this.registerPath, body });
-=======
   /** fromWebPage = true sends the request exactly as the Client App's Register page does. */
   register(body: RegisterRequest, fromWebPage = false): Cypress.Chainable<ApiResponse<unknown>> {
     const headers = fromWebPage ? { ...WEB_PAGE_HEADERS } : undefined;
     return apiRequest<unknown>({ method: "POST", url: this.registerPath, body: { ...body }, headers });
->>>>>>> origin/main
   }
 }
 
