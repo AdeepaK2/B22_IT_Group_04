@@ -58,16 +58,6 @@ When("the admin deletes category {string} and confirms the prompt", (category: s
   categoryListPage.deleteCategory(category);
 });
 
-When("a guest opens the Plant Details page for {string}", (plant: string) => {
-  plantIdOf(plant).then((plantId) => {
-    // A guest is a browser with no stored login at all.
-    cy.clearAllLocalStorage();
-    cy.clearAllSessionStorage();
-    cy.clearAllCookies();
-    plantDetailsPage.visit(plantId);
-  });
-});
-
 // ---- Then: navigation and messages ----------------------------------------------------------
 
 Then("the admin should be on the Category list page", () => {
@@ -166,6 +156,16 @@ Then("the category form should not be displayed", () => {
 
 // ---- Then: Client App (guest) ----------------------------------------------------------------
 
-Then("the Plant Details page should show category {string}", (categoryPath: string) => {
-  plantDetailsPage.category().should("be.visible").and("have.text", categoryPath);
-});
+Then(
+  "a guest should see category {string} on the Plant Details page for {string}",
+  (categoryPath: string, plant: string) => {
+    plantIdOf(plant).then((plantId) => {
+      // A guest is a browser with no stored login at all.
+      cy.clearAllLocalStorage();
+      cy.clearAllSessionStorage();
+      cy.clearAllCookies();
+      plantDetailsPage.visit(plantId);
+    });
+    plantDetailsPage.category().should("be.visible").and("have.text", categoryPath);
+  },
+);

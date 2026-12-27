@@ -5,10 +5,11 @@ import { Given } from "@badeball/cypress-cucumber-preprocessor";
 import {
   ADMIN_TOKEN_ALIAS,
   CLIENT_TOKEN_ALIAS,
+  clientTokenFor,
   loginAsAdmin,
   loginAsClient,
   startAdminUiSession,
-} from "../../support/common/auth";
+} from "@support/common/auth";
 
 Given("the admin is authenticated with the API", () => {
   loginAsAdmin().then((login) => {
@@ -19,6 +20,14 @@ Given("the admin is authenticated with the API", () => {
 Given("the client is authenticated with the API", () => {
   loginAsClient().then((login) => {
     cy.wrap(login.token, { log: false }).as(CLIENT_TOKEN_ALIAS);
+  });
+});
+
+// Added by 224065F (Sales): logs in as a Client account the tests own (registered on first use), so a
+// scenario does not depend on the seeded Client being active.
+Given("the client {string} is authenticated with the API", (username: string) => {
+  clientTokenFor(username).then((token) => {
+    cy.wrap(token, { log: false }).as(CLIENT_TOKEN_ALIAS);
   });
 });
 

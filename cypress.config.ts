@@ -2,14 +2,22 @@ import { defineConfig } from "cypress";
 import createBundler from "@bahmutov/cypress-esbuild-preprocessor";
 import { addCucumberPreprocessorPlugin } from "@badeball/cypress-cucumber-preprocessor";
 import { createEsbuildPlugin } from "@badeball/cypress-cucumber-preprocessor/esbuild";
-import { Status } from "allure-js-commons";
+import { Status, type TestOrStepResult } from "allure-js-commons";
 import { allureCypress } from "allure-cypress/reporter";
 import cypressOnFix from "cypress-on-fix";
 import { existsSync, rmSync } from "node:fs";
 import { release, type } from "node:os";
-import { CATEGORY_PATH, type CategoryPair } from "./src/test/api/category/categoryApi";
+import { CATEGORY_PATH, type CategoryPair } from "@api/category/categoryApi";
+import { registerSalesTasks } from "@support/sales/salesTasks";
 
 const ALLURE_RESULTS = "allure-results";
+
+// Cypress can attach the last yielded value (including login tokens) even to custom logs.
+// Keep step names and assertions, but omit raw request and response objects from the report.
+function omitCommandPayloads(result: TestOrStepResult): void {
+  result.parameters = result.parameters.filter(({ name }) => name !== "Request" && name !== "Yielded");
+  result.steps.forEach(omitCommandPayloads);
+}
 
 // Secrets live in the git-ignored .env (template: .env.example). Real environment
 // variables (e.g. Jenkins credentials) are kept, not overwritten by the file.
@@ -45,6 +53,7 @@ export default defineConfig({
     env: {
       adminPass: requiredEnv("ADMIN_PASSWORD"),
       clientPass: requiredEnv("CLIENT_PASSWORD"),
+      testClientPass: process.env.TEST_CLIENT_PASSWORD,
     },
 
     async setupNodeEvents(cypressOn, config) {
@@ -57,6 +66,7 @@ export default defineConfig({
       on("before:run", () => rmSync(ALLURE_RESULTS, { recursive: true, force: true }));
       allureCypress(on, config, {
         resultsDir: ALLURE_RESULTS,
+        listeners: [{ beforeTestResultWrite: omitCommandPayloads }],
         environmentInfo: {
           "Base URL": config.baseUrl ?? "",
           Cypress: config.version,
@@ -97,6 +107,7 @@ export default defineConfig({
         },
       });
       on("file:preprocessor", createBundler({ plugins: [createEsbuildPlugin(config)] }));
+      registerSalesTasks(on, config);
       return config;
     },
   },

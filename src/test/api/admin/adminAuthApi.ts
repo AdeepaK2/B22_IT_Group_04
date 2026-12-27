@@ -2,7 +2,7 @@
 // Minimal method added by 224110P (Category) because every Admin test needs a login precondition.
 // Extend THIS file (logout, dashboard, users …) – do not create another admin auth client.
 
-import { apiRequest, ApiResponse } from "../common/apiClient";
+import { apiRequest, ApiResponse } from "@api/common/apiClient";
 
 export interface LoginData {
   token: string;
