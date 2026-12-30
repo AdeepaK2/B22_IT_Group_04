@@ -5,8 +5,8 @@
 import { DataTable, Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
 import { adminUsersApi } from "@api/admin/adminUsersApi";
 import { MAX_PAGE_SIZE } from "@api/common/apiClient";
-import { ensureAbsent } from "@support/client-auth/clientAuthData";
-import { loginAsAdmin } from "@support/common/auth";
+import { ensureAbsent, unquote } from "@support/client-auth/clientAuthData";
+import { CLIENT_UI_SESSION_KEY, loginAsAdmin } from "@support/common/auth";
 import { clientHeader } from "@ui/client-auth/ClientHeader";
 import { clientLoginPage } from "@ui/client-auth/ClientLoginPage";
 import {
@@ -14,14 +14,6 @@ import {
   RegistrationField,
   RegistrationFormValues,
 } from "@ui/client-auth/ClientRegisterPage";
-
-const CLIENT_UI_SESSION_KEY = "qa.client.session";
-
-/** Allows feature DataTables to preserve leading/trailing spaces by wrapping cells in double quotes. */
-function unquote(value: string | undefined): string {
-  if (value === undefined) return "";
-  return value.length >= 2 && value.startsWith('"') && value.endsWith('"') ? value.slice(1, -1) : value;
-}
 
 function rowToFormValues(row: Record<string, string>): RegistrationFormValues {
   return {

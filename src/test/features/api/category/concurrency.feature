@@ -4,7 +4,7 @@ Feature: Concurrent category writes
   Background:
     Given the admin is authenticated with the API
 
-  @BUG_CAT_003
+  @BUG_CAT_003 @known-bug
   Scenario: Simultaneous moves cannot create a third level or hide stock
     Given the following categories exist:
       | name       | parent     |
@@ -17,7 +17,7 @@ Feature: Concurrent category writes
     When the admin moves "Middle 430" under "Root 430" and "Leaf 430" under "Middle 430" at the same time
     Then one move should return 200 and the other 400 while "QA Fern 430" stays visible under its main category
 
-  @BUG_CAT_004
+  @BUG_CAT_004 @known-bug
   Scenario: Simultaneous creates cannot save two identical sub-categories
     Given the following categories exist:
       | name     | parent |

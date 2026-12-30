@@ -14,13 +14,12 @@ import {
   ensureClientUser,
   findUserByUsername,
   listAllClientUsers,
-  loginAsTestClient,
   markUserForRestore,
   setUserStatus,
   USER_UPDATE_PAYLOAD,
 } from "@support/admin/adminUserData";
 import { lastResponse, RESPONSE_ALIAS } from "@support/common/aliases";
-import { adminToken, clientToken } from "@support/common/auth";
+import { adminToken, clientToken, clientTokenFor } from "@support/common/auth";
 
 const SAVED_CLIENT_TOKEN_ALIAS = "admSavedClientToken";
 const RECORDED_USER_ALIAS = "admRecordedUser";
@@ -48,8 +47,8 @@ Given("dedicated client user {string} exists with status {string}", (username: s
 });
 
 Given("dedicated client {string} has obtained a valid API token", (username: string) => {
-  loginAsTestClient(username).then((login) => {
-    cy.wrap(login.token, { log: false }).as(SAVED_CLIENT_TOKEN_ALIAS);
+  clientTokenFor(username).then((token) => {
+    cy.wrap(token, { log: false }).as(SAVED_CLIENT_TOKEN_ALIAS);
   });
 });
 

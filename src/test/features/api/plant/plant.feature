@@ -91,7 +91,7 @@ Feature: Plant Management API
       | case              | name          | price | quantity | field    | error                       |
       | negative quantity | Negative Fern | 10.00 | -1       | quantity | Quantity cannot be negative |
 
-    @TC_API_PLANTMGMT_015 @BUG_PLANT_002
+    @TC_API_PLANTMGMT_015 @BUG_PLANT_002 @known-bug @BUG-005
     Examples:
       | case       | name            | price | quantity | field | error                       |
       | zero price | Zero Price Mint | 0     | 1        | price | Price must be greater than 0 |
@@ -154,7 +154,7 @@ Feature: Plant Management API
     And the response should fail with message "You do not have permission to access this resource"
     And exactly 0 plant named "Forbidden Fern" should exist
 
-  @BUG_PLANT_003
+  @BUG_PLANT_003 @known-bug @BUG-007
   Scenario: Admin gets the next plants in order on page 2 when the plant list is paged
     Given the following plants exist:
       | name           | category | price | quantity |

@@ -74,7 +74,7 @@ Then("the plant list should have the columns:", (table: DataTable) => {
   const expected = table.hashes().map((row) => row.column);
   plantListPage.columnHeadings().should(($headings) => {
     const actual = [...$headings].map((heading) => heading.textContent?.trim());
-    expect(actual, "column headings").to.deep.equal(expected);
+    assert.deepEqual(actual, expected, "column headings");
   });
 });
 
@@ -95,7 +95,7 @@ Then("plant {string} should be listed", (name: string) => {
 Then("plant {string} should not be listed", (name: string) => {
   plantListPage.nameCells().should(($cells) => {
     const names = [...$cells].map((cell) => cell.textContent);
-    expect(names, "listed plant names").not.to.include(name);
+    assert.notInclude(names, name, "listed plant names");
   });
 });
 
@@ -144,7 +144,7 @@ Then("{string} should be selectable under the group {string}", (category: string
 Then("{string} should not be a selectable category", (category: string) => {
   plantFormPage.categoryOptions().should(($options) => {
     const labels = [...$options].map((option) => option.textContent);
-    expect(labels, "selectable categories").not.to.include(category);
+    assert.notInclude(labels, category, "selectable categories");
   });
 });
 

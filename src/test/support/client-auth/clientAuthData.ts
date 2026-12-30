@@ -9,6 +9,12 @@ import { loginAsAdmin } from "@support/common/auth";
 
 export const REGISTRATION_PAYLOAD = "payloads/client-auth/registration.json";
 
+/** Allows feature DataTables to preserve leading/trailing spaces by wrapping cells in double quotes. */
+export function unquote(value: string | undefined): string {
+  if (value === undefined) return "";
+  return value.length >= 2 && value.startsWith('"') && value.endsWith('"') ? value.slice(1, -1) : value;
+}
+
 const trackedUsernames = new Set<string>();
 const trackedEmails = new Set<string>();
 const preconditionUsernames = new Set<string>();

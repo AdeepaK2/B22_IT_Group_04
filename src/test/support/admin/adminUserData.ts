@@ -3,14 +3,12 @@
 // Client accounts persist in the database (users cannot be deleted), so dedicated test accounts
 // are registered on first use and their ACTIVE/INACTIVE state is explicitly set and restored in hooks.
 
-import { LoginData } from "@api/admin/adminAuthApi";
 import { AdminUser, adminUsersApi, UserListQuery, UserStatus } from "@api/admin/adminUsersApi";
 import { clientAuthApi, RegisterRequest } from "@api/client-auth/clientAuthApi";
 import { MAX_PAGE_SIZE } from "@api/common/apiClient";
 
 const CLIENT_ACCOUNT_PAYLOAD = "payloads/admin/client-account.json";
 export const USER_UPDATE_PAYLOAD = "payloads/admin/user-update.json";
-const CLIENT_UI_SESSION_KEY = "qa.client.session";
 
 type ClientProfile = Omit<RegisterRequest, "password" | "confirmPassword">;
 
@@ -125,31 +123,4 @@ export function ensureClientUser(adminToken: string, options: EnsureClientOption
   return registerClientIfNeeded(options)
     .then(() => findUserByUsername(adminToken, options.username))
     .then((user) => setUserStatus(adminToken, user, desired));
-}
-
-/** Logs in as a dedicated test Client (using TEST_CLIENT_PASSWORD) and returns LoginData. */
-export function loginAsTestClient(username: string): Cypress.Chainable<LoginData> {
-  return testClientPassword().then((password) =>
-    clientAuthApi.login(username, password).then((res) => {
-      if (res.status !== 200 || !res.body.data) {
-        throw new Error(`Client login as "${username}" failed: HTTP ${res.status} – ${res.body.message}`);
-      }
-      return res.body.data;
-    }),
-  );
-}
-
-/** Stores a Client session in browser localStorage the way ClientAuth.save() does (SRS 3.4). */
-export function setClientUiSession(login: LoginData): void {
-  cy.window({ log: false }).then((win) => {
-    win.localStorage.setItem(
-      CLIENT_UI_SESSION_KEY,
-      JSON.stringify({
-        token: login.token,
-        expiresAt: login.expiresAt,
-        username: login.user.username,
-        fullName: login.user.fullName,
-      }),
-    );
-  });
 }

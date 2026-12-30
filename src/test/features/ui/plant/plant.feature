@@ -56,7 +56,7 @@ Feature: Plant Management in the Admin App
     And plant "Peace Lily" should be listed
     And plant "Rose Plant" should not be listed
 
-  @TC_UI_PLANTMGMT_004 @BUG_PLANT_001
+  @TC_UI_PLANTMGMT_004 @BUG_PLANT_001 @known-bug @BUG-006
   Scenario: Admin sees the "Low" badge only when quantity is below 5
     Given the following plants exist:
       | name       | category | price | quantity |
@@ -110,7 +110,7 @@ Feature: Plant Management in the Admin App
       | case              | name          | price | quantity | field    | error                       |
       | negative quantity | Negative Mint | 10.00 | -1       | quantity | Quantity cannot be negative |
 
-    @TC_UI_PLANTMGMT_013 @BUG_PLANT_002
+    @TC_UI_PLANTMGMT_013 @BUG_PLANT_002 @known-bug @BUG-005
     Examples:
       | case       | name            | price | quantity | field | error                       |
       | zero price | Zero Price Fern | 0     | 5        | price | Price must be greater than 0 |

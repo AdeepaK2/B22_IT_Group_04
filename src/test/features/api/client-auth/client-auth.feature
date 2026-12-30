@@ -7,7 +7,7 @@ Feature: Client Registration API
   As a Guest, I register a Client account through the Client Public API,
   so that I can log in to the Client App with validated, unique credentials.
 
-  @TC_API_REG_001
+  @TC_API_REG_001 @known-bug @BUG-008
   Scenario: Guest can register a new Client account via API when all valid fields are sent
     When a guest registers via API with:
       | fullName               | email                          | username    | password    | confirmPassword |

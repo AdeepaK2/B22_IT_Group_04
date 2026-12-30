@@ -19,6 +19,7 @@ class PlantListPage {
   private readonly searchInput = '[data-testid="plant-search"]';
   private readonly searchButton = '[data-testid="plant-search-button"]';
   private readonly categoryFilter = '[data-testid="plant-category-filter"]';
+  private readonly summaryText = '[data-testid="list-summary"]';
   private readonly emptyListCell = '[data-testid="plants-empty"]';
   private readonly alertText = '[data-testid="page-alert"] .alert-text';
   private readonly listRequest = "plantList";
@@ -106,6 +107,11 @@ class PlantListPage {
     confirmDialog.confirm();
     cy.wait(`@${this.deleteRequest}`);
     cy.wait(`@${this.listRequest}`);
+  }
+
+  /** "Showing 1–10 of 23 plants" */
+  summary(): Cypress.Chainable<JQuery<HTMLElement>> {
+    return cy.get(this.summaryText);
   }
 
   emptyListMessage(): Cypress.Chainable<JQuery<HTMLElement>> {

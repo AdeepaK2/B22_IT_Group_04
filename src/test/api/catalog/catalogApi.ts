@@ -1,17 +1,22 @@
-// Area: SHP – Plant Catalog (owner: Dinushi). Guest lookup for the category filter regression.
-import { apiRequest, PageOf } from "@api/common/apiClient";
+// Area: SHP – Plant Catalog & Purchasing (owner: Dinushi).
+// API client for the public plant catalog and a plant's buy information (SRS 7.3 – 7.5).
+// Sends requests and returns the response – no assertions here. Purchases are in purchaseApi.ts.
 
-interface CatalogPlant {
+import { apiRequest, ApiResponse, PageOf } from "@api/common/apiClient";
+
+export interface CatalogPlant {
   id: number;
   name: string;
   price: number;
   categoryId: number;
   categoryName: string;
   parentCategoryName: string | null;
+  /** "Main category > Sub-category" */
   categoryPath: string;
   stockStatus: string;
   stockLabel: string;
-  availableQuantity?: number;
+  /** Only revealed while the stock is between 1 and 4 (SRS 7.3, Stock Display Rules). */
+  availableQuantity?: number | null;
   canBuy: boolean;
 }
 
@@ -23,47 +28,32 @@ export interface BuyInformation {
   outOfStock: boolean;
 }
 
-export interface Purchase {
-  id: number;
-  plantId: number;
-  plantName: string;
-  quantity: number;
-  unitPrice: number;
-  totalPrice: number;
-  purchaseDate: string;
-}
-
-export function searchCatalog(search: string, categoryId?: number) {
-  return apiRequest<PageOf<CatalogPlant>>({
-    method: "GET",
-    url: "/api/client/public/plants",
-    qs: categoryId === undefined ? { search } : { search, categoryId },
-  });
-}
-
-export function getCatalog(query: Partial<{
+export type CatalogQuery = Partial<{
   search: string;
   categoryId: number;
   page: number;
   size: number;
-  sortBy: "name" | "price";
-  sortDir: "asc" | "desc";
-}> = {}) {
-  return apiRequest<PageOf<CatalogPlant>>({ method: "GET", url: "/api/client/public/plants", qs: query });
+  sortBy: string;
+  sortDir: string;
+}>;
+
+class CatalogApi {
+  private readonly publicPath = "/api/client/public/plants";
+  private readonly clientPath = "/api/client/plants";
+
+  list(query: CatalogQuery = {}): Cypress.Chainable<ApiResponse<PageOf<CatalogPlant>>> {
+    return apiRequest<PageOf<CatalogPlant>>({ method: "GET", url: this.publicPath, qs: query });
+  }
+
+  getById(id: number): Cypress.Chainable<ApiResponse<CatalogPlant>> {
+    return apiRequest<CatalogPlant>({ method: "GET", url: `${this.publicPath}/${id}` });
+  }
+
+  /** Client only: leave the token out to send the request as a guest. */
+  buyInfo(id: number, token?: string): Cypress.Chainable<ApiResponse<BuyInformation>> {
+    return apiRequest<BuyInformation>({ method: "GET", url: `${this.clientPath}/${id}/buy-info`, token });
+  }
 }
 
-export function getCatalogPlant(id: number | string) {
-  return apiRequest<CatalogPlant>({ method: "GET", url: `/api/client/public/plants/${id}` });
-}
-
-export function getBuyInformation(token: string | undefined, id: number | string) {
-  return apiRequest<BuyInformation>({ method: "GET", url: `/api/client/plants/${id}/buy-info`, token });
-}
-
-export function makePurchase(token: string, plantId: number, quantity: number) {
-  return apiRequest<Purchase>({ method: "POST", url: "/api/client/purchases", token, body: { plantId, quantity } });
-}
-
-export function getPurchases(token: string | undefined, query: Partial<{ page: number; size: number }> = {}) {
-  return apiRequest<PageOf<Purchase>>({ method: "GET", url: "/api/client/purchases", token, qs: query });
-}
+/** One shared instance – no need to create the client again in every step. */
+export const catalogApi = new CatalogApi();

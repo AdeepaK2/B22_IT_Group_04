@@ -8,7 +8,7 @@ Feature: Deactivated Client Session Security
   As a system administrator, I require deactivated Client tokens to be rejected by all protected APIs,
   so that an inactive Client session cannot read Client account data or reactivate itself via Admin APIs.
 
-  @BUG_REG_002
+  @BUG_REG_002 @known-bug
   Scenario: Deactivated Client token is rejected with 401 on Admin APIs and cannot access data or reactivate itself
     Given a registered client account "reg_bug_002" exists with email "reg.bug.002@example.com" and password "BugRegPass123" and status "ACTIVE"
     And the registered client "reg_bug_002" has obtained an API token using password "BugRegPass123"

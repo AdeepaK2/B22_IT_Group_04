@@ -3,22 +3,35 @@
 // Assertions live here; Page Objects only provide locators and actions.
 
 import { Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
-import {
-  findUserByUsername,
-  listAllClientUsers,
-  loginAsTestClient,
-  setClientUiSession,
-  setUserStatus,
-} from "@support/admin/adminUserData";
-import { adminToken } from "@support/common/auth";
+import { findUserByUsername, listAllClientUsers, setUserStatus } from "@support/admin/adminUserData";
+import { addClientUiSession, adminToken, loginAsClient } from "@support/common/auth";
 import { adminLoginPage } from "@ui/admin/AdminLoginPage";
 import { dashboardPage } from "@ui/admin/DashboardPage";
 import { usersListPage } from "@ui/admin/UsersListPage";
+import { categoryListPage } from "@ui/category/CategoryListPage";
+import { clientHeader } from "@ui/client-auth/ClientHeader";
 import { clientLoginPage } from "@ui/client-auth/ClientLoginPage";
 import { confirmDialog } from "@ui/common/ConfirmDialog";
+import { plantListPage } from "@ui/plant/PlantListPage";
+import { salesListPage } from "@ui/sales/SalesListPage";
 
 const TWO_DECIMAL_MONEY = /^\d{1,3}(,\d{3})*\.\d{2}$/;
 const COUNT_REGEX = /^\d{1,3}(,\d{3})*$/;
+
+/** Reads the numbers shown on the Dashboard now, so they can be compared after leaving the page. */
+function displayedCounts<K extends string>(
+  elements: Record<K, () => Cypress.Chainable<JQuery<HTMLElement>>>,
+): Cypress.Chainable<Record<K, number>> {
+  const counts = {} as Record<K, number>;
+  (Object.keys(elements) as K[]).forEach((name) => {
+    elements[name]()
+      .should(($value) => assert.match($value.text().trim(), COUNT_REGEX, `${name} on the Dashboard`))
+      .then(($value) => {
+        counts[name] = Number($value.text().replace(/,/g, ""));
+      });
+  });
+  return cy.wrap(counts, { log: false });
+}
 
 // ── Preconditions & Navigation ───────────────────────────────────────────────
 
@@ -62,9 +75,9 @@ Given("user {string} is deactivated in the background via API", (username: strin
 });
 
 Given("dedicated client {string} has an active Client App browser session", (username: string) => {
-  loginAsTestClient(username).then((login) => {
-    cy.visit("/client/plants");
-    setClientUiSession(login);
+  loginAsClient(username).then((login) => {
+    clientHeader.visitHome();
+    addClientUiSession(login);
   });
 });
 
@@ -92,11 +105,12 @@ When("the Client navigates to {string}", (path: string) => {
 
 Then("the Admin Login heading should be displayed and Dashboard content should be absent", () => {
   adminLoginPage.heading().should("be.visible").and("contain.text", "Admin Login");
-  cy.get("#dashboard-cards").should("not.exist");
+  dashboardPage.cards().should("not.exist");
 });
 
 Then("the Admin page heading should be {string}", (expected: string) => {
-  cy.get('[data-testid="page-title"]').should("be.visible").and("have.text", expected);
+  // Every Admin page shows its title in the same element.
+  dashboardPage.heading().should("be.visible").and("have.text", expected);
 });
 
 Then(
@@ -132,112 +146,61 @@ Then("the Dashboard should display {int} total sales and total revenue {string}"
 Then(
   "the Dashboard counts should match the Categories, Plants, Sales, and Users list pages excluding Admin accounts",
   () => {
-    // Capture displayed Dashboard user counts before navigating away.
-    let dashTotalUsers = 0;
-    let dashActiveUsers = 0;
-    let dashInactiveUsers = 0;
+    displayedCounts({
+      mainCategories: () => dashboardPage.mainCategories(),
+      subCategories: () => dashboardPage.subCategories(),
+      plants: () => dashboardPage.totalPlants(),
+      sales: () => dashboardPage.totalSales(),
+      users: () => dashboardPage.totalUsers(),
+      activeUsers: () => dashboardPage.activeUsers(),
+      inactiveUsers: () => dashboardPage.inactiveUsers(),
+    }).then((dashboard) => {
+      categoryListPage.visit();
+      const categories = dashboard.mainCategories + dashboard.subCategories;
+      categoryListPage.summary().should("contain.text", `of ${categories} categories`);
 
-    dashboardPage.totalUsers().invoke("text").then((t) => {
-      dashTotalUsers = Number(t.replace(/,/g, ""));
-    });
-    dashboardPage.activeUsers().invoke("text").then((t) => {
-      dashActiveUsers = Number(t.replace(/,/g, ""));
-    });
-    dashboardPage.inactiveUsers().invoke("text").then((t) => {
-      dashInactiveUsers = Number(t.replace(/,/g, ""));
-    });
+      plantListPage.open();
+      plantListPage.summary().should("contain.text", `of ${dashboard.plants} plants`);
 
-    // Compare Categories list page total (2 main + 3 sub = 5).
-    cy.visit("/admin/categories");
-    cy.get('[data-testid="list-summary"]').should("contain.text", "of 5 categories");
+      salesListPage.visit();
+      salesListPage.summary().should("contain.text", `of ${dashboard.sales} sales`);
 
-    // Compare Plants list page total (4 plants, 2 low stock).
-    cy.visit("/admin/plants");
-    cy.get('[data-testid="list-summary"]').should("contain.text", "of 4 plants");
+      usersListPage.visit();
+      usersListPage.summary().should("contain.text", `of ${dashboard.users} `);
 
-    // Compare Sales list page total (2 sales).
-    cy.visit("/admin/sales");
-    cy.get('[data-testid="list-summary"]').should("contain.text", "of 2 sales");
-
-    // Compare Users list page total, Active/Inactive counts, and Admin exclusion.
-    usersListPage.visit();
-    cy.then(() => {
-      usersListPage.summary().should("contain.text", `of ${dashTotalUsers} `);
-      adminToken().then((token) =>
-        listAllClientUsers(token).then((users) => {
+      adminToken()
+        .then((token) => listAllClientUsers(token))
+        .then((users) => {
           const adminUsername: string = Cypress.expose("adminUser");
+          const withStatus = (status: string): number => users.filter((user) => user.status === status).length;
           assert.isFalse(
             users.some((u) => u.username.toLowerCase() === adminUsername.toLowerCase() || u.role === "ADMIN"),
             "Admin accounts must be excluded from Client Users",
           );
-          assert.strictEqual(dashTotalUsers, users.length, "Dashboard total users matches Users list");
-          assert.strictEqual(
-            dashActiveUsers,
-            users.filter((u) => u.status === "ACTIVE").length,
-            "Dashboard active users matches Users list",
-          );
-          assert.strictEqual(
-            dashInactiveUsers,
-            users.filter((u) => u.status === "INACTIVE").length,
-            "Dashboard inactive users matches Users list",
-          );
-        }),
-      );
+          assert.strictEqual(dashboard.users, users.length, "Dashboard total users matches Users list");
+          assert.strictEqual(dashboard.activeUsers, withStatus("ACTIVE"), "Dashboard active users matches Users list");
+          assert.strictEqual(dashboard.inactiveUsers, withStatus("INACTIVE"), "Dashboard inactive users matches Users list");
+        });
     });
   },
 );
 
-Then("the users table should be sorted by Registered Date descending", () => {
-  usersListPage.visibleRegisteredTimestamps().then((timestamps) => {
-    assert.isAbove(timestamps.length, 1, "expected multiple users to verify sort order");
-    for (let i = 1; i < timestamps.length; i++) {
-      assert.isAtLeast(
-        Date.parse(timestamps[i - 1]),
-        Date.parse(timestamps[i]),
-        `Registered Date descending at row ${i}`,
-      );
-    }
-  });
-});
-
-Then("the users table should be sorted by Registered Date ascending", () => {
-  usersListPage.visibleRegisteredTimestamps().then((timestamps) => {
-    assert.isAbove(timestamps.length, 1, "expected multiple users to verify sort order");
-    for (let i = 1; i < timestamps.length; i++) {
-      assert.isAtMost(
-        Date.parse(timestamps[i - 1]),
-        Date.parse(timestamps[i]),
-        `Registered Date ascending at row ${i}`,
-      );
-    }
-  });
-});
-
-Then("the users table should be sorted by Username ascending", () => {
-  usersListPage.visibleUsernames().then((names) => {
-    assert.isAbove(names.length, 1, "expected multiple users to verify sort order");
-    for (let i = 1; i < names.length; i++) {
-      assert.isAtMost(
-        names[i - 1].toLowerCase().localeCompare(names[i].toLowerCase()),
-        0,
-        `Username ascending at row ${i}: "${names[i - 1]}" vs "${names[i]}"`,
-      );
-    }
-  });
-});
-
-Then("the users table should be sorted by Username descending", () => {
-  usersListPage.visibleUsernames().then((names) => {
-    assert.isAbove(names.length, 1, "expected multiple users to verify sort order");
-    for (let i = 1; i < names.length; i++) {
-      assert.isAtLeast(
-        names[i - 1].toLowerCase().localeCompare(names[i].toLowerCase()),
-        0,
-        `Username descending at row ${i}: "${names[i - 1]}" vs "${names[i]}"`,
-      );
-    }
-  });
-});
+Then(
+  "the users table should be sorted by {string} {word}",
+  (column: string, direction: string) => {
+    assert.include(["ascending", "descending"], direction, "sort direction in the feature file");
+    const byName = column === "Username";
+    const cells = byName ? usersListPage.usernameCells() : usersListPage.registeredCells();
+    // should() repeats the check until the rows are redrawn after a sort.
+    cells.should(($cells) => {
+      const values = Cypress._.map($cells, (el) => (byName ? el.innerText.trim().toLowerCase() : el.title));
+      assert.isAbove(values.length, 1, "expected multiple users to verify sort order");
+      const sorted = [...values].sort((a, b) => (byName ? a.localeCompare(b) : Date.parse(a) - Date.parse(b)));
+      if (direction === "descending") sorted.reverse();
+      assert.deepEqual(values, sorted, `users sorted by ${column} (${direction})`);
+    });
+  },
+);
 
 Then("user {string} should be visible in the users table", (username: string) => {
   usersListPage.rowFor(username).should("be.visible");
@@ -245,7 +208,7 @@ Then("user {string} should be visible in the users table", (username: string) =>
 
 Then("the users table should show the empty state message {string}", (message: string) => {
   usersListPage.emptyMessage().should("be.visible").and("have.text", message);
-  cy.get("#users-body td.user-username").should("not.exist");
+  usersListPage.usernameCells().should("not.exist");
 });
 
 Then("the user status filter should default to {string}", (expectedValue: string) => {
@@ -253,7 +216,7 @@ Then("the user status filter should default to {string}", (expectedValue: string
 });
 
 Then("every visible user in the users table should have status badge {string}", (expectedBadge: string) => {
-  cy.get("#users-body td.user-status .badge").should(($badges) => {
+  usersListPage.statusBadges().should(($badges) => {
     const statuses = Cypress._.map($badges, (el) => el.textContent?.trim() ?? "");
     assert.isAbove(statuses.length, 0, `expected at least one user with status "${expectedBadge}"`);
     statuses.forEach((status) => {
@@ -271,7 +234,7 @@ Then("the user confirmation dialog should be closed", () => {
 });
 
 Then("no user confirmation dialog should be visible", () => {
-  cy.get("body").find('[data-testid="confirm-dialog"]:visible').should("have.length", 0);
+  confirmDialog.openDialog().should("not.exist");
 });
 
 Then("the Users page alert should display {string}", (expectedMessage: string) => {
