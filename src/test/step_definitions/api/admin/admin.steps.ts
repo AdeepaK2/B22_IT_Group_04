@@ -337,12 +337,12 @@ Then(
   },
 );
 
-Then("querying the Admin Users API with invalid parameters should return 400 with exact errors:", (table: DataTable) => {
+Then("querying the Admin Users API with invalid parameters should return {int} with exact errors:", (status: number, table: DataTable) => {
   adminToken().then((token) => {
     table.hashes().forEach((row) => {
       const query: UserListQuery = { [row.param]: row.value };
       adminUsersApi.list(token, query).then((res) => {
-        assert.strictEqual(res.status, 400, `status for ${row.param}=${row.value}`);
+        assert.strictEqual(res.status, status, `status for ${row.param}=${row.value}`);
         assert.strictEqual(res.body.success, false, `success flag for ${row.param}=${row.value}`);
         if (row.match === "contains") {
           assert.include(res.body.message, row.expectedMessage, `message for ${row.param}=${row.value}`);
