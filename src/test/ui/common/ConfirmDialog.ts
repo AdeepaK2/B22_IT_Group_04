@@ -45,6 +45,11 @@ class ConfirmDialog {
     cy.get(this.cancelButtonLocator).click();
   }
 
+  /** Matches only an open dialog; it yields nothing while the dialog is closed or not yet created. */
+  openDialog(): Cypress.Chainable<JQuery<HTMLElement>> {
+    return cy.get(`${this.dialogLocator}:visible`);
+  }
+
   /** The modal itself, e.g. to check it has closed. Added by 224065F (Sales). */
   dialog(): Cypress.Chainable<JQuery<HTMLElement>> {
     return cy.get(this.dialogLocator);

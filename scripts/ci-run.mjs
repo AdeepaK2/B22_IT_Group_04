@@ -9,10 +9,14 @@
 // 2 = could not run (app did not start, Cypress crashed, no specs found).
 
 import { spawn, spawnSync } from "node:child_process";
-import { createWriteStream, existsSync, mkdirSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync, realpathSync } from "node:fs";
 import { win32 } from "node:path";
 import cypress from "cypress";
 import { javaPath } from "./java.mjs";
+
+// VS Code terminals can start in "c:\…". Cypress then finds no spec files when tags are used, so use the
+// folder's real path ("C:\…").
+process.chdir(realpathSync.native("."));
 
 const BASE_URL = "http://localhost:8080";
 const HEALTH_URL = `${BASE_URL}/api/health`;

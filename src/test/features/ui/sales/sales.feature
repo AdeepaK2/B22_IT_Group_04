@@ -95,7 +95,7 @@ Feature: Sales Management in the Admin App
     And the Sales list should be on page 1
 
   # Fails while bug BUG_SALES_003 is open: the page sends the impossible date to the API and the list does not load.
-  @sales @TC_UI_SALES_004 @BUG_SALES_003
+  @sales @TC_UI_SALES_004 @BUG_SALES_003 @known-bug
   Scenario: An impossible date in a Sales bookmark is ignored and the unfiltered list loads
     Given the following plants exist:
       | name      | category | price | quantity |

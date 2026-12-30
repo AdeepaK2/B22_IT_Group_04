@@ -1,264 +1,282 @@
 // Area: SHP – Plant Catalog & Purchasing (owner: Dinushi).
-// UI assertions live here; page objects expose actions and elements only.
+// Step definitions for features/ui/catalog/catalog.feature (TC_UI_PLANT_001 – 015).
+// Actions go through the page objects; every assertion lives here. Expected values come from the feature
+// file. List checks use .should(callback), so Cypress retries them until the page has finished loading.
 
-import { Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
-import { getPurchases } from "@api/catalog/catalogApi";
-import { categoryIdOf } from "@support/category/categoryData";
+import { DataTable, Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
+import { purchaseApi } from "@api/catalog/purchaseApi";
 import { loginAsClient, startClientUiSession } from "@support/common/auth";
 import { plantIdOf } from "@support/plant/plantData";
 import { buyPlantPage } from "@ui/catalog/BuyPlantPage";
 import { catalogPage } from "@ui/catalog/CatalogPage";
 import { plantDetailsPage } from "@ui/catalog/PlantDetailsPage";
 import { purchasesPage } from "@ui/catalog/PurchasesPage";
+import { clientHeader } from "@ui/client-auth/ClientHeader";
+import { clientLoginPage } from "@ui/client-auth/ClientLoginPage";
 
-function expectNames(names: string[]): void {
-  catalogPage.names().should(($names) => {
-    expect([...$names].map((item) => item.textContent?.trim())).to.deep.equal(names);
+// ---- helpers (assertions stay in this step layer) -------------------------------------------
+
+/** The page the Client Login page sends the user to after login (its returnTo parameter). */
+function assertReturnAddress(expectedPath: string): void {
+  cy.location("pathname").should("eq", clientLoginPage.path);
+  cy.location("search").should((search) => {
+    assert.strictEqual(new URLSearchParams(search).get("returnTo"), expectedPath, "return address after login");
   });
 }
 
-function sortValue(label: string): string {
-  const values: Record<string, string> = {
-    "Name (A to Z)": "name-asc",
-    "Name (Z to A)": "name-desc",
-    "Price (low to high)": "price-asc",
-    "Price (high to low)": "price-desc",
-  };
-  const value = values[label];
-  if (!value) throw new Error(`Unknown catalog sort option: ${label}`);
-  return value;
+/** An instant as the Client App shows it: Sri Lanka time, e.g. "26 Nov 2026, 13:42" (SRS 2.5). */
+function inSriLankaTime(instant: string): string {
+  return new Date(instant).toLocaleString("en-GB", {
+    timeZone: "Asia/Colombo",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
 }
 
-Given("the client is logged into the Client App", () => {
-  loginAsClient().then((login) => {
-    startClientUiSession(login);
-    cy.visit("/client/plants");
-  });
+// ---- Given -----------------------------------------------------------------------------------
+
+Given("the client is logged in to the Client App", () => {
+  loginAsClient().then((login) => startClientUiSession(login));
 });
 
-Given("the client has no purchases", () => {
-  // @catalog cleanup empties the test database before each scenario.
-  cy.wrap(null, { log: false });
+// ---- When: catalog and details ---------------------------------------------------------------
+
+When("a/the guest/client opens the Plant Catalog", () => {
+  catalogPage.visit();
 });
 
-When("a guest opens the Plant Catalog", () => catalogPage.visit());
-When("the client opens the Plant Catalog", () => catalogPage.visit());
-When("a guest searches the catalog for {string} with Enter", (term: string) => {
-  cy.location("pathname").then((path) => {
-    if (path !== "/client/plants") catalogPage.visit();
-    catalogPage.search(term, true);
-  });
+When("the guest/client searches the catalog for {string} with Enter", (text: string) => {
+  catalogPage.searchWithEnter(text);
 });
-When("a guest searches the catalog for {string} with the Search button", (term: string) => {
-  cy.location("pathname").then((path) => {
-    if (path !== "/client/plants") catalogPage.visit();
-    catalogPage.search(term);
-  });
+
+When("the guest/client searches the catalog for {string} with the Search button", (text: string) => {
+  catalogPage.searchWithButton(text);
 });
-When("the guest searches the catalog for {string} with the Search button", (term: string) => {
-  cy.location("pathname").then((path) => {
-    if (path !== "/client/plants") catalogPage.visit();
-    catalogPage.search(term);
-  });
+
+When("the guest/client filters the catalog by {string}", (option: string) => {
+  catalogPage.selectCategory(option);
 });
-When("the guest refreshes the catalog", () => cy.reload());
-When("the guest filters the catalog by {string}", (name: string) => {
-  const categoryName = name.startsWith("All ") ? name.slice(4) : name;
-  categoryIdOf(categoryName).then((id) => catalogPage.selectCategory(String(id)));
+
+When("the guest/client sorts the catalog by {string}", (option: string) => {
+  catalogPage.selectSort(option);
 });
-When("the guest sorts by {string}", (label: string) => catalogPage.selectSort(sortValue(label)));
-When("the guest resets the catalog filters", () => catalogPage.reset());
-When("the guest opens Plant Details for {string}", (name: string) => {
-  catalogPage.card(name).find("a.plant-name").click();
+
+When("the guest/client resets the catalog filters", () => {
+  catalogPage.reset();
 });
-When("the guest returns to the catalog", () => plantDetailsPage.backToCatalog());
-When("the guest clicks Buy for {string}", (name: string) => {
-  catalogPage.card(name).find("button.btn-buy").click();
+
+When("the guest/client refreshes the catalog", () => {
+  catalogPage.reload();
 });
-When("the client opens Plant Details for {string}", (name: string) => {
-  catalogPage.card(name).find("a.plant-name").click();
+
+When("the guest/client moves to catalog page {int}", (page: number) => {
+  catalogPage.goToPage(page);
 });
-When("the client opens the Buy Plant page for {string}", (name: string) => {
-  plantIdOf(name).then((id) => buyPlantPage.visit(id));
+
+When("the guest/client opens Plant Details for {string}", (plant: string) => {
+  catalogPage.openDetails(plant);
 });
-When("the client opens the Buy Plant page for {string} directly", (name: string) => {
-  plantIdOf(name).then((id) => buyPlantPage.visit(id));
+
+When("the guest/client returns to the catalog", () => {
+  plantDetailsPage.backToCatalog();
 });
-When("the client enters purchase quantity {string}", (quantity: string) => buyPlantPage.setQuantity(quantity));
-When("the client submits quantity {string}", (quantity: string) => {
-  buyPlantPage.setQuantity(quantity);
-  buyPlantPage.confirmPurchase();
+
+When("the guest/client clicks Buy for {string}", (plant: string) => {
+  catalogPage.buy(plant);
 });
-When("the client submits an empty quantity", () => {
-  buyPlantPage.clearQuantity();
-  buyPlantPage.confirmPurchase();
+
+// ---- When: buying ----------------------------------------------------------------------------
+
+When("the client opens the Buy Plant page for {string}", (plant: string) => {
+  plantIdOf(plant).then((id) => buyPlantPage.visit(id));
 });
-When("the client purchases quantity {string}", (quantity: string) => {
-  buyPlantPage.setQuantity(quantity);
-  buyPlantPage.doubleConfirmPurchase();
+
+When("the client enters purchase quantity {string}", (quantity: string) => {
+  buyPlantPage.enterQuantity(quantity);
 });
-When("a guest opens My Purchases", () => purchasesPage.visit());
+
+When("the client submits purchase quantity {string}", (quantity: string) => {
+  buyPlantPage.enterQuantity(quantity);
+  buyPlantPage.confirm();
+});
+
+When("the client double-clicks Confirm Purchase for quantity {string}", (quantity: string) => {
+  buyPlantPage.enterQuantity(quantity);
+  buyPlantPage.doubleClickConfirm();
+});
+
+When("a guest opens My Purchases", () => {
+  purchasesPage.visit();
+});
+
 When("the client logs in through the login form", () => {
   const username: string = Cypress.expose("clientUser");
-  cy.env(["clientPass"]).then(({ clientPass }) => {
-    cy.get('[data-testid="login-username"]').type(username);
-    cy.get('[data-testid="login-password"]').type(clientPass);
-    cy.get('[data-testid="login-submit"]').click();
-  });
+  cy.env(["clientPass"]).then(({ clientPass }) => clientLoginPage.submitLogin(username, clientPass));
 });
-When("the client clicks Browse plants", () => purchasesPage.browsePlants());
-When("the guest moves to catalog page {int}", (page: number) => catalogPage.goToPage(page));
 
-Then("the catalog page should show the Guest header", () => {
-  cy.get('[data-testid="header-plants"]').should("have.class", "active");
-  cy.get('[data-testid="header-login"]').should("be.visible");
-  cy.get('[data-testid="header-register"]').should("be.visible");
-  cy.get('[data-testid="header-username"]').should("not.exist");
-  cy.get('[data-testid="header-my-purchases"]').should("not.exist");
+// ---- Then: header ----------------------------------------------------------------------------
+
+Then("the Client header should show a guest on the Plants page", () => {
+  clientHeader.plantsLink().should("be.visible").and("have.class", "active");
+  clientHeader.loginLink().should("be.visible");
+  clientHeader.registerLink().should("be.visible");
+  clientHeader.username().should("not.exist");
+  clientHeader.myPurchasesLink().should("not.exist");
 });
-Then("the catalog should show plant card {string} with category {string} and price {string}",
-  (name: string, path: string, price: string) => {
-    catalogPage.card(name).should("be.visible").within(() => {
-      cy.get(".plant-category").should("have.text", path);
-      cy.get(".plant-price").should("have.text", price);
-      cy.get(".stock-badge").should("be.visible");
-      cy.get(".btn-buy").should("be.visible");
-    });
-  });
-Then("the catalog summary should show the result range", () => {
-  catalogPage.summaryText().should(($summary) => {
-    expect($summary.text().trim()).to.match(/^Showing 1 of 1 plants?$/);
-  });
+
+Then("the Client header should show the logged-in client on the My Purchases page", () => {
+  clientHeader.username().should("have.text", Cypress.expose("clientUser"));
+  clientHeader.myPurchasesLink().should("be.visible").and("have.class", "active");
+  clientHeader.logoutButton().should("be.visible");
 });
-Then("the catalog should show only plant card {string}", (name: string) => {
-  expectNames([name]);
-});
-Then("the catalog address and search field should retain {string}", (term: string) => {
-  cy.location("search").should("contain", `search=${encodeURIComponent(term)}`);
-  catalogPage.searchValue().should("have.value", term);
-});
-Then("the Category dropdown should contain grouped Indoor options", () => {
-  catalogPage.categoryValue().find('option[value=""]').should("have.text", "All categories");
-  catalogPage.categoryValue().find('optgroup[label="Indoor"] option').then(($options) => {
-    expect([...$options].map((option) => option.textContent?.trim())).to.deep.equal(["All Indoor", "Foliage", "Succulents"]);
+
+// ---- Then: catalog ---------------------------------------------------------------------------
+
+/** | name | or | name | price | – exactly these cards, in this order. */
+Then("the catalog should show these plants, in order:", (table: DataTable) => {
+  const expected = table.hashes();
+  const columns = Object.keys(expected[0]);
+  catalogPage.allCards().should(($cards) => {
+    const actual = catalogPage.readCards($cards).map((card) => Cypress._.pick(card, columns));
+    assert.deepEqual(actual, expected, "plant cards in page order");
   });
 });
-Then("the catalog should include plants {string} and {string}", (first: string, second: string) => {
-  catalogPage.names().then(($names) => {
-    const names = [...$names].map((item) => item.textContent?.trim());
-    expect(names).to.include.members([first, second]);
+
+Then("the catalog page should show {int} plants and the summary {string}", (count: number, summary: string) => {
+  catalogPage.allCards().should("have.length", count);
+  catalogPage.summary().should("have.text", summary);
+});
+
+Then(
+  "plant card {string} should show category {string}, price {string} and badge {string}",
+  (plant: string, category: string, price: string, badge: string) => {
+    catalogPage.category(plant).should("be.visible").and("have.text", category);
+    catalogPage.price(plant).should("be.visible").and("have.text", price);
+    catalogPage.badge(plant).should("be.visible").and("have.text", badge);
+  },
+);
+
+Then("plant card {string} should show {string} and an enabled Buy button", (plant: string, badge: string) => {
+  catalogPage.badge(plant).should("have.text", badge);
+  catalogPage.buyButton(plant).should("be.visible").and("be.enabled");
+});
+
+Then("plant card {string} should show {string} and a disabled Buy button", (plant: string, badge: string) => {
+  catalogPage.badge(plant).should("have.text", badge);
+  catalogPage.buyButton(plant).should("be.visible").and("be.disabled");
+});
+
+Then("the catalog address should contain {string}", (query: string) => {
+  cy.location("search").should("contain", query);
+});
+
+Then("the catalog Category filter should start with {string}", (option: string) => {
+  catalogPage.categoryOptions().first().should("have.text", option);
+});
+
+Then("the catalog Category filter should list under {string}:", (group: string, table: DataTable) => {
+  const expected = table.hashes().map((row) => row.option);
+  catalogPage.categoryGroupOptions(group).should(($options) => {
+    assert.deepEqual([...$options].map((option) => option.textContent), expected, `options under "${group}"`);
   });
 });
-Then("catalog category {string} should be selected", (path: string) => {
-  const category = path.split(" > ").pop()!;
-  categoryIdOf(category).then((id) => catalogPage.categoryValue().should("have.value", String(id)));
-});
-Then("catalog search, category and sort should show their default values", () => {
-  catalogPage.searchValue().should("have.value", "");
-  catalogPage.categoryValue().should("have.value", "");
-  catalogPage.sortValue().should("have.value", "name-asc");
-});
-Then("all catalog plants should be shown", () => catalogPage.cardsList().should("have.length", 2));
-Then("the catalog prices should be formatted with two decimals", () => {
-  catalogPage.cardsList().then(($cards) => {
-    const prices = [...$cards].map((card) => card.querySelector(".plant-price")?.textContent?.trim() ?? "");
-    expect(prices).to.have.members(["1,250.00", "400.00", "100.00"]);
-  });
-});
-Then("plant card {string} should show {string} and a disabled Buy button", (name: string, badge: string) => {
-  catalogPage.card(name).find(".stock-badge").should("have.text", badge);
-  catalogPage.card(name).find(".btn-buy").should("be.disabled");
-});
-Then("plant card {string} should show {string} and an enabled Buy button", (name: string, badge: string) => {
-  catalogPage.card(name).find(".stock-badge").should("have.text", badge);
-  catalogPage.card(name).find(".btn-buy").should("be.enabled");
-});
-Then("Plant Details should show {string} and a disabled Buy button", (badge: string) => {
-  plantDetailsPage.badge().should("have.text", badge);
-  cy.get('[data-testid="buy-button"]').should("be.disabled");
-});
-Then("the Buy Plant page should show the out-of-stock message and disabled Confirm Purchase", () => {
-  cy.get('[data-testid="out-of-stock-message"]').should("contain.text", "This plant is out of stock");
-  buyPlantPage.confirmButton().should("be.disabled");
-});
-Then("Plant Details should show {string} in {string} at {string}", (name: string, path: string, price: string) => {
+
+Then(
+  "the catalog filters should show search {string}, category {string} and sort {string}",
+  (search: string, category: string, sort: string) => {
+    catalogPage.searchField().should("have.value", search);
+    catalogPage.selectedCategory().should("have.text", category);
+    catalogPage.selectedSort().should("have.text", sort);
+  },
+);
+
+// ---- Then: Plant Details ---------------------------------------------------------------------
+
+Then("Plant Details should show {string} in {string} at {string}", (name: string, category: string, price: string) => {
   plantDetailsPage.name().should("have.text", name);
-  plantDetailsPage.category().should("have.text", path);
+  plantDetailsPage.category().should("have.text", category);
   plantDetailsPage.price().should("have.text", price);
 });
-Then("the browser title should be {string}", (title: string) => cy.title().should("equal", title));
-Then("the catalog should retain category {string} and sort {string}", (category: string, sort: string) => {
-  categoryIdOf(category).then((id) => catalogPage.categoryValue().should("have.value", String(id)));
-  catalogPage.sortValue().should("have.value", sortValue(sort));
+
+Then("Plant Details should show {string} and a disabled Buy button", (badge: string) => {
+  plantDetailsPage.badge().should("have.text", badge);
+  plantDetailsPage.buyButton().should("be.visible").and("be.disabled");
 });
-Then("the client login page should have a return address for the Buy Plant page", () => {
-  cy.location("pathname").should("eq", "/client/login");
-  cy.location("search").should((search) => {
-    expect(decodeURIComponent(search)).to.match(/returnTo=\/client\/plants\/\d+\/buy/);
-  });
+
+// ---- Then: Buy Plant -------------------------------------------------------------------------
+
+Then("the Client Login page should return to the Buy Plant page of {string} after login", (plant: string) => {
+  plantIdOf(plant).then((id) => assertReturnAddress(buyPlantPage.path(id)));
 });
-Then("the client login page should have a return address for My Purchases", () => {
-  cy.location("pathname").should("eq", "/client/login");
-  cy.location("search").should("contain", "returnTo=%2Fclient%2Fpurchases");
+
+Then("the Client Login page should return to {string} after login", (path: string) => {
+  assertReturnAddress(path);
 });
-Then("the Buy Plant page should show {string}, price {string} and stock {string}", (name: string, price: string, stock: string) => {
-  cy.get('[data-testid="buy-plant-name"]').should("have.text", name);
-  cy.get('[data-testid="buy-unit-price"]').should("have.text", price);
+
+Then(
+  "the Buy Plant page should show {string}, price {string} and stock {string}",
+  (name: string, price: string, stock: string) => {
+    buyPlantPage.name().should("have.text", name);
+    buyPlantPage.unitPrice().should("have.text", price);
+    buyPlantPage.availableStock().should("have.text", stock);
+  },
+);
+
+Then("the Buy Plant page should show {string} and a disabled Confirm Purchase button", (message: string) => {
+  buyPlantPage.outOfStockMessage().should("be.visible").and("contain.text", message);
+  buyPlantPage.confirmButton().should("be.disabled");
+});
+
+Then("the purchase quantity should be {string}", (quantity: string) => {
+  buyPlantPage.quantity().should("have.value", quantity);
+});
+
+Then("Total Price should show {string}", (total: string) => {
+  buyPlantPage.totalPrice().should("have.text", total);
+});
+
+Then("the quantity error should read {string}", (message: string) => {
+  buyPlantPage.quantityError().should("be.visible").and("have.text", message);
+});
+
+Then("available stock should show {string}", (stock: string) => {
   buyPlantPage.availableStock().should("have.text", stock);
 });
-Then("quantity should default to 1 and total price should be {string}", (total: string) => {
-  buyPlantPage.quantityInput().should("have.value", "1");
-  buyPlantPage.totalText().should("have.text", total);
+
+// ---- Then: My Purchases ----------------------------------------------------------------------
+
+Then("the My Purchases message should be {string}", (message: string) => {
+  purchasesPage.alertMessage().should("be.visible").and("have.text", message);
 });
-Then("Total Price should show {string}", (total: string) => buyPlantPage.totalText().should("have.text", total));
-Then("the quantity error should read {string}", (message: string) => buyPlantPage.errorText().should("have.text", message));
-Then("available stock should remain {string}", (stock: string) => buyPlantPage.availableStock().should("have.text", stock));
-Then("available stock should show {string}", (stock: string) => buyPlantPage.availableStock().should("have.text", stock));
-Then("the Client should be on My Purchases with success message {string}", (message: string) => {
-  cy.location("pathname").should("eq", "/client/purchases");
-  cy.get('[data-testid="page-alert"]').should("contain.text", message);
+
+Then("the My Purchases table should be displayed", () => {
+  purchasesPage.table().should("be.visible");
 });
-Then("the latest purchase should show {string}, quantity {int}, unit price {string} and total {string}",
-  (name: string, quantity: number, unit: string, total: string) => {
-    purchasesPage.rowFor(name).within(() => {
-      cy.get(".purchase-quantity").should("have.text", String(quantity));
-      cy.get(".purchase-unit-price").should("have.text", unit);
-      cy.get(".purchase-total").should("have.text", total);
-    });
-    purchasesPage.rows().should("have.length", 1);
-  });
-Then("the latest purchase date should be shown in Sri Lanka time", () => {
-  loginAsClient().then((login) => getPurchases(login.token).then((response) => {
-    if (response.status !== 200 || !response.body.data?.content.length) {
-      throw new Error(`Could not read purchase timestamp: HTTP ${response.status}`);
-    }
-    const expected = new Date(response.body.data.content[0].purchaseDate).toLocaleString("en-GB", {
-      timeZone: "Asia/Colombo", day: "2-digit", month: "short", year: "numeric",
-      hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-    });
-    purchasesPage.rows().first().should("contain.text", expected);
+
+/** | plant | quantity | unit price | total | – exactly these purchases, newest first. */
+Then("My Purchases should list:", (table: DataTable) => {
+  const expected = table.hashes().map((row) => ({
+    plant: row.plant,
+    quantity: row.quantity,
+    unitPrice: row["unit price"],
+    total: row.total,
   }));
+  purchasesPage.rows().should(($rows) => {
+    assert.deepEqual(purchasesPage.readRows($rows), expected, "purchases in page order");
+  });
 });
-Then("My Purchases page should be displayed", () => {
-  cy.location("pathname").should("eq", "/client/purchases");
-  cy.get('[data-testid="purchases-table"], [data-testid="purchases-empty"]').should("be.visible");
-});
-Then("the Client header should show the username and active My Purchases link", () => {
-  cy.get('[data-testid="header-username"]').should("have.text", Cypress.expose("clientUser"));
-  cy.get('[data-testid="header-my-purchases"]').should("have.class", "active");
-  cy.get('[data-testid="header-logout"]').should("be.visible");
-});
-Then("the Plant Catalog should be open", () => cy.location("pathname").should("eq", "/client/plants"));
-Then("the first catalog page should show {int} plants and summary {string}", (count: number, summary: string) => {
-  catalogPage.cardsList().should("have.length", count);
-  catalogPage.summaryText().should("have.text", summary);
-  catalogPage.sortValue().should("have.value", "name-asc");
-});
-Then("the second catalog page should show {int} plants and summary {string}", (count: number, summary: string) => {
-  catalogPage.cardsList().should("have.length", count);
-  catalogPage.summaryText().should("have.text", summary);
-});
-Then("catalog page {int} should still be shown", (page: number) => {
-  cy.location("search").should("contain", `page=${page}`);
-  catalogPage.cardsList().should("have.length", 3);
+
+Then("the latest purchase date should be shown in Sri Lanka time", () => {
+  loginAsClient()
+    .then(({ token }) => purchaseApi.list(token))
+    .then((response) => {
+      assert.strictEqual(response.status, 200, "HTTP status of GET /api/client/purchases");
+      assert.isNotEmpty(response.body.data?.content, "the Client's purchases");
+      const [latest] = response.body.data!.content;
+      purchasesPage.dates().first().should("have.text", inSriLankaTime(latest.purchaseDate));
+    });
 });

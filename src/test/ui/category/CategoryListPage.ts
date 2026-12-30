@@ -66,6 +66,11 @@ class CategoryListPage {
       );
   }
 
+  /** "Showing 1–10 of 23 categories" */
+  summary(): Cypress.Chainable<JQuery<HTMLElement>> {
+    return cy.get(this.loadedSummary);
+  }
+
   categoryNameCells(): Cypress.Chainable<JQuery<HTMLElement>> {
     return cy.get(`${this.tableRows} ${this.nameCell}`);
   }
