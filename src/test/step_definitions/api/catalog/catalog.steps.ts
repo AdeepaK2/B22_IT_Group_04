@@ -1,170 +1,202 @@
 // Area: SHP – Plant Catalog & Purchasing (owner: Dinushi).
-// Catalog API actions and assertions for features/api/catalog/catalog.feature.
+// Step definitions for features/api/catalog/catalog.feature (TC_API_PLANT_001 – 015).
+// When steps call the API clients and alias the response; Then steps check it separately with assert.
+// Expected values come from the feature file.
 
-import { Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
-import { ApiBody, PageOf } from "@api/common/apiClient";
-import { getBuyInformation, getCatalog, getCatalogPlant, getPurchases, makePurchase } from "@api/catalog/catalogApi";
+import { DataTable, Then, When } from "@badeball/cypress-cucumber-preprocessor";
+import { BuyInformation, catalogApi, CatalogPlant } from "@api/catalog/catalogApi";
+import { Purchase, purchaseApi } from "@api/catalog/purchaseApi";
+import { ApiBody, MAX_PAGE_SIZE, PageOf } from "@api/common/apiClient";
 import { categoryIdOf } from "@support/category/categoryData";
-import { adminToken, clientToken } from "@support/common/auth";
 import { lastResponse, RESPONSE_ALIAS } from "@support/common/aliases";
-import { createPlant, plantIdOf } from "@support/plant/plantData";
-import { createSecondaryClientPurchase } from "@support/catalog/catalogClientData";
+import { clientToken } from "@support/common/auth";
+import { plantIdOf } from "@support/plant/plantData";
+import { salePayload } from "@support/sales/salesData";
 
-type CatalogItem = {
-  id: number; name: string; price: number; categoryId: number; categoryPath: string;
-  stockStatus: string; stockLabel: string; availableQuantity?: number; canBuy: boolean;
-};
-type CatalogPage = PageOf<CatalogItem>;
-type CatalogDetails = CatalogItem & { parentCategoryName: string; categoryName: string };
-type BuyInfo = { plantId: number; plantName: string; unitPrice: number; availableStock: number; outOfStock: boolean };
-type Purchase = { id: number; plantId: number; plantName: string; quantity: number; unitPrice: number; totalPrice: number; purchaseDate: string };
+// ---- helpers (assertions stay in this step layer) -------------------------------------------
 
-function remember<T>(request: Cypress.Chainable<Cypress.Response<ApiBody<T>>>): void {
-  request.as(RESPONSE_ALIAS);
+/** Checks the 'data' of the last response, after checking that the request was reported as successful. */
+function successfulData<T extends object>(check: (data: T) => void): void {
+  lastResponse<ApiBody<T>>().then(({ body }) => {
+    assert.strictEqual(body.success, true, "response 'success' flag");
+    assert.isOk(body.data, "response 'data'");
+    check(body.data as T);
+  });
 }
 
-function plantBuyInfo(name: string): Cypress.Chainable<BuyInfo> {
-  return clientToken().then((token) =>
-    plantIdOf(name).then((id) => getBuyInformation(token, id).then((response) => {
-      if (response.status !== 200 || !response.body.data) {
-        throw new Error(`Precondition failed: buy information for "${name}" returned HTTP ${response.status}`);
-      }
-      return response.body.data;
-    })),
-  );
+/** A Client purchase has the same body as an Admin sale (plantId, quantity), so it uses the same template. */
+function buy(quantity: number, plant: string): void {
+  clientToken().then((token) => {
+    plantIdOf(plant)
+      .then((plantId) => salePayload(plantId, quantity))
+      .then((body) => purchaseApi.buy(token, body).as(RESPONSE_ALIAS));
+  });
 }
 
-function purchase(name: string, quantity: number): Cypress.Chainable<Cypress.Response<ApiBody<Purchase>>> {
-  return clientToken().then((token) => plantIdOf(name).then((id) => makePurchase(token, id, quantity)));
-}
+// ---- When ------------------------------------------------------------------------------------
 
-When("a guest requests the default catalog page", () => remember(getCatalog()));
-When("a guest searches the catalog for {string}", (search: string) => remember(getCatalog({ search })));
-When("a guest filters the catalog by the {string} category", (name: string) => {
-  categoryIdOf(name).then((categoryId) => remember(getCatalog({ categoryId, size: 100 })));
-});
-When("a guest sorts the catalog by price descending", () => remember(getCatalog({ sortBy: "price", sortDir: "desc" })));
-When("a guest requests catalog page zero", () => remember(getCatalog({ page: 0 })));
-When("a guest retrieves all catalog plants", () => remember(getCatalog({ size: 100 })));
-When("a guest retrieves catalog details for {string}", (name: string) => {
-  plantIdOf(name).then((id) => remember(getCatalogPlant(id)));
-});
-When("a guest retrieves catalog details for plant ID {int}", (id: number) => remember(getCatalogPlant(id)));
-When("the client retrieves buy information for {string}", (name: string) => {
-  clientToken().then((token) => plantIdOf(name).then((id) => remember(getBuyInformation(token, id))));
-});
-When("a guest retrieves buy information for {string}", (name: string) => {
-  plantIdOf(name).then((id) => remember(getBuyInformation(undefined, id)));
-});
-When("the client purchases {int} of {string}", (quantity: number, name: string) => {
-  remember(purchase(name, quantity).then((response) => {
-    if (response.status !== 201) {
-      throw new Error(`Purchase failed: HTTP ${response.status} – ${response.body.message}`);
-    }
-    return response;
-  }));
-});
-When("the client attempts to purchase {int} of {string}", (quantity: number, name: string) => {
-  purchase(name, quantity).as(RESPONSE_ALIAS);
-});
-When("the client retrieves purchase history", () => {
-  clientToken().then((token) => remember(getPurchases(token)));
+When("a guest requests the default catalog page", () => {
+  catalogApi.list().as(RESPONSE_ALIAS);
 });
 
-Then("the page-zero response should identify the invalid page", () => {
-  lastResponse<ApiBody<unknown>>().then(({ body }) => {
-    expect(body.success).to.equal(false);
-    expect(body.message.toLowerCase()).to.include("page");
+When("a guest requests catalog page {int}", (page: number) => {
+  catalogApi.list({ page }).as(RESPONSE_ALIAS);
+});
+
+When("a guest requests all catalog plants on one page", () => {
+  catalogApi.list({ size: MAX_PAGE_SIZE }).as(RESPONSE_ALIAS);
+});
+
+When("a guest searches the catalog for {string}", (search: string) => {
+  catalogApi.list({ search }).as(RESPONSE_ALIAS);
+});
+
+When("a guest filters the catalog by category {string}", (category: string) => {
+  categoryIdOf(category).then((categoryId) => catalogApi.list({ categoryId }).as(RESPONSE_ALIAS));
+});
+
+When("a guest sorts the catalog by {string} in {string} order", (sortBy: string, sortDir: string) => {
+  catalogApi.list({ sortBy, sortDir }).as(RESPONSE_ALIAS);
+});
+
+When("a guest requests the catalog details of {string}", (plant: string) => {
+  plantIdOf(plant).then((id) => catalogApi.getById(id).as(RESPONSE_ALIAS));
+});
+
+When("a guest requests the catalog details of plant ID {int}", (id: number) => {
+  catalogApi.getById(id).as(RESPONSE_ALIAS);
+});
+
+When("a guest requests the buy information of {string}", (plant: string) => {
+  plantIdOf(plant).then((id) => catalogApi.buyInfo(id).as(RESPONSE_ALIAS));
+});
+
+When("the client requests the buy information of {string}", (plant: string) => {
+  clientToken().then((token) => {
+    plantIdOf(plant).then((id) => catalogApi.buyInfo(id, token).as(RESPONSE_ALIAS));
   });
 });
 
-Given("a catalog plant {string} in category {string} costs {float} and has quantity {int}",
-  (name: string, category: string, price: number, quantity: number) => {
-    adminToken().then((token) => categoryIdOf(category).then((categoryId) =>
-      createPlant(token, name, categoryId, { price, quantity }),
-    ));
-  });
-Given("a second Client has purchased {string}", (plantName: string) => {
-  createSecondaryClientPurchase(plantName, 1).then((id) => cy.wrap(id, { log: false }).as("secondClientPurchaseId"));
+When("the client buys {int} of {string}", (quantity: number, plant: string) => {
+  buy(quantity, plant);
 });
-Then("the catalog response should have defaults page {int} and size {int}", (page: number, size: number) => {
-  lastResponse<ApiBody<CatalogPage>>().then(({ body }) => {
-    expect(body.success).to.equal(true);
-    expect(body.data).to.include({ page, size });
-  });
+
+When("the client tries to buy {int} of {string}", (quantity: number, plant: string) => {
+  buy(quantity, plant);
 });
-Then("the catalog plant names should be in ascending order", () => {
-  lastResponse<ApiBody<CatalogPage>>().then(({ body }) => {
-    const names = body.data!.content.map((plant) => plant.name);
-    expect(names).to.deep.equal([...names].sort((a, b) => a.localeCompare(b)));
-  });
+
+When("the client requests their purchase history", () => {
+  clientToken().then((token) => purchaseApi.list(token).as(RESPONSE_ALIAS));
 });
-Then("the catalog should contain only plants matching {string}", (term: string) => {
-  lastResponse<ApiBody<CatalogPage>>().then(({ body }) => {
-    expect(body.data!.content.map((plant) => plant.name)).to.deep.equal(["Aloe Vera"]);
-    expect(body.data!.content.every((plant) => plant.name.toLowerCase().includes(term.toLowerCase()))).to.equal(true);
-  });
-});
-Then("the catalog should contain plants in the {string} category tree only", (main: string) => {
-  lastResponse<ApiBody<CatalogPage>>().then(({ body }) => {
-    expect(body.data!.content.length).to.be.greaterThan(0);
-    expect(body.data!.content.every((plant) => plant.categoryPath.startsWith(`${main} > `))).to.equal(true);
-    expect(body.data!.content.map((plant) => plant.name)).to.include.members(["Aloe Vera", "Snake Plant"]);
-    expect(body.data!.content.map((plant) => plant.name)).not.to.include("Fern");
-  });
-});
-Then("the catalog prices should be in descending order", () => {
-  lastResponse<ApiBody<CatalogPage>>().then(({ body }) => {
-    const prices = body.data!.content.map((plant) => plant.price);
-    expect(prices).to.deep.equal([...prices].sort((a, b) => b - a));
-  });
-});
-Then("catalog stock display should follow the SRS rules", () => {
-  lastResponse<ApiBody<CatalogPage>>().then(({ body }) => {
-    const byName = new Map(body.data!.content.map((plant) => [plant.name, plant]));
-    expect(byName.get("Peace Lily")).to.include({ stockStatus: "OUT_OF_STOCK", stockLabel: "Out of Stock", canBuy: false });
-    expect(byName.get("Echeveria")).to.include({ stockStatus: "LOW_STOCK", stockLabel: "Only 4 left", canBuy: true, availableQuantity: 4 });
-    expect(byName.get("Threshold Stock Plant")).to.include({ stockStatus: "IN_STOCK", stockLabel: "In Stock", canBuy: true });
-    expect(byName.get("Single Stock Plant")).to.include({ stockStatus: "LOW_STOCK", stockLabel: "Only 1 left", canBuy: true, availableQuantity: 1 });
-  });
-});
-Then("catalog details should describe {string} in {string} at price {float}", (name: string, path: string, price: number) => {
-  lastResponse<ApiBody<CatalogDetails>>().then(({ body }) => {
-    expect(body.success).to.equal(true);
-    expect(body.data).to.include({ name, categoryPath: path, price });
-  });
-});
-Then("buy information should be for {string} at {float} with stock {int}", (name: string, price: number, stock: number) => {
-  lastResponse<ApiBody<BuyInfo>>().then(({ body }) => {
-    expect(body.success).to.equal(true);
-    expect(body.data).to.include({ plantName: name, unitPrice: price, availableStock: stock, outOfStock: false });
-  });
-});
-Then("the purchase total should be {float}", (total: number) => {
-  lastResponse<ApiBody<Purchase>>().then(({ body }) => {
-    expect(body.success).to.equal(true);
-    expect(body.data?.totalPrice).to.equal(total);
-  });
-});
-Then("the buy information for {string} should show stock {int}", (name: string, stock: number) => {
-  plantBuyInfo(name).then((info) => expect(info.availableStock).to.equal(stock));
-});
-Then("the response should contain the current stock validation message", () => {
-  lastResponse<ApiBody<unknown>>().then(({ body }) => {
-    expect(body.success).to.equal(false);
-    expect(body.errors?.quantity).to.equal("Only 5 items available in stock");
-  });
-});
-Then("purchase history should use default pagination, newest-first ordering and exclude the other Client's purchase", () => {
-  lastResponse<ApiBody<PageOf<Purchase>>>().then(({ body }) => {
-    expect(body.success).to.equal(true);
-    expect(body.data).to.include({ page: 1, size: 10 });
-    const purchases = body.data!.content;
-    expect(purchases.map((purchase) => purchase.plantName)).to.have.members(["Snake Plant", "Aloe Vera"]);
-    const times = purchases.map((purchase) => Date.parse(purchase.purchaseDate));
-    expect(times[0]).to.be.at.least(times[1]);
-    cy.get<number>("@secondClientPurchaseId").then((otherClientId) => {
-      expect(purchases.map((purchase) => purchase.id)).not.to.include(otherClientId);
+
+// ---- Then: catalog ---------------------------------------------------------------------------
+
+Then(
+  "the catalog page should report page {int}, size {int} and {int} plants in total",
+  (page: number, size: number, total: number) => {
+    successfulData<PageOf<CatalogPlant>>((data) => {
+      assert.strictEqual(data.page, page, "data.page");
+      assert.strictEqual(data.size, size, "data.size");
+      assert.strictEqual(data.totalElements, total, "data.totalElements");
     });
+  },
+);
+
+/** | name | price | – every plant returned, in this order. */
+Then("the catalog plants should be, in order:", (table: DataTable) => {
+  const expected = table.hashes().map((row) => ({ name: row.name, price: Number(row.price) }));
+  successfulData<PageOf<CatalogPlant>>((data) => {
+    const actual = data.content.map(({ name, price }) => ({ name, price }));
+    assert.deepEqual(actual, expected, "catalog plants in the order returned");
+  });
+});
+
+/** | name | stock status | stock label | can buy | shown quantity | – an empty quantity must not be revealed. */
+Then("the catalog should show this stock information:", (table: DataTable) => {
+  successfulData<PageOf<CatalogPlant>>((data) => {
+    table.hashes().forEach((row) => {
+      const plant = data.content.find(({ name }) => name === row.name);
+      const shownQuantity = row["shown quantity"] === "" ? null : Number(row["shown quantity"]);
+      assert.isObject(plant, `catalog plant "${row.name}"`);
+      assert.strictEqual(plant?.stockStatus, row["stock status"], `${row.name} stockStatus`);
+      assert.strictEqual(plant?.stockLabel, row["stock label"], `${row.name} stockLabel`);
+      assert.strictEqual(plant?.canBuy, row["can buy"] === "yes", `${row.name} canBuy`);
+      assert.strictEqual(plant?.availableQuantity ?? null, shownQuantity, `${row.name} availableQuantity`);
+    });
+  });
+});
+
+Then(
+  "the catalog details should be {string} in {string} at price {float}",
+  (name: string, categoryPath: string, price: number) => {
+    successfulData<CatalogPlant>((plant) => {
+      plantIdOf(name).then((id) => assert.strictEqual(plant.id, id, "data.id"));
+      assert.strictEqual(plant.name, name, "data.name");
+      assert.strictEqual(plant.categoryPath, categoryPath, "data.categoryPath");
+      assert.strictEqual(plant.price, price, "data.price");
+    });
+  },
+);
+
+// ---- Then: buying ----------------------------------------------------------------------------
+
+Then(
+  "the buy information should be {string} at unit price {float} with {int} in stock",
+  (name: string, unitPrice: number, stock: number) => {
+    successfulData<BuyInformation>((info) => {
+      plantIdOf(name).then((id) => assert.strictEqual(info.plantId, id, "data.plantId"));
+      assert.strictEqual(info.plantName, name, "data.plantName");
+      assert.strictEqual(info.unitPrice, unitPrice, "data.unitPrice");
+      assert.strictEqual(info.availableStock, stock, "data.availableStock");
+      assert.strictEqual(info.outOfStock, stock === 0, "data.outOfStock");
+    });
+  },
+);
+
+Then(
+  "the returned purchase should be {int} of {string} at unit price {float} and total {float}",
+  (quantity: number, name: string, unitPrice: number, total: number) => {
+    successfulData<Purchase>((purchase) => {
+      assert.strictEqual(purchase.plantName, name, "data.plantName");
+      assert.strictEqual(purchase.quantity, quantity, "data.quantity");
+      assert.strictEqual(purchase.unitPrice, unitPrice, "data.unitPrice");
+      assert.strictEqual(purchase.totalPrice, total, "data.totalPrice");
+    });
+  },
+);
+
+/** Follow-up GET: proves the stock was really changed (or left alone). */
+Then("the buy information of {string} should show {int} in stock", (plant: string, stock: number) => {
+  clientToken().then((token) => {
+    plantIdOf(plant)
+      .then((id) => catalogApi.buyInfo(id, token))
+      .then((response) => {
+        assert.strictEqual(response.status, 200, `HTTP status of the follow-up GET buy-info of "${plant}"`);
+        assert.strictEqual(response.body.data?.availableStock, stock, `availableStock of "${plant}"`);
+      });
+  });
+});
+
+Then("the purchase history should report page {int} and size {int}", (page: number, size: number) => {
+  successfulData<PageOf<Purchase>>((data) => {
+    assert.strictEqual(data.page, page, "data.page");
+    assert.strictEqual(data.size, size, "data.size");
+  });
+});
+
+/** | plant | quantity | total | – every purchase returned, newest first. */
+Then("the purchase history should be, newest first:", (table: DataTable) => {
+  const expected = table
+    .hashes()
+    .map((row) => ({ plant: row.plant, quantity: Number(row.quantity), total: Number(row.total) }));
+  successfulData<PageOf<Purchase>>((data) => {
+    const actual = data.content.map((purchase) => ({
+      plant: purchase.plantName,
+      quantity: purchase.quantity,
+      total: purchase.totalPrice,
+    }));
+    assert.deepEqual(actual, expected, "purchases in the order returned");
+    const times = data.content.map((purchase) => Date.parse(purchase.purchaseDate));
+    assert.deepEqual(times, [...times].sort((a, b) => b - a), "purchase dates, newest first");
   });
 });

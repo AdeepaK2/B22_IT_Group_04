@@ -125,14 +125,14 @@ Then("the Parent Category options should be, in order:", (table: DataTable) => {
   const expectedOptions = table.hashes().map((row) => row.option);
   categoryFormPage.parentOptions().should(($options) => {
     const labels = [...$options].map((option) => option.textContent);
-    expect(labels, "Parent Category options").to.deep.equal(expectedOptions);
+    assert.deepEqual(labels, expectedOptions, "Parent Category options");
   });
 });
 
 Then("{string} should not be a Parent Category option", (category: string) => {
   categoryFormPage.parentOptions().should(($options) => {
     const labels = [...$options].map((option) => option.textContent);
-    expect(labels, "Parent Category options").not.to.include(category);
+    assert.notInclude(labels, category, "Parent Category options");
   });
 });
 

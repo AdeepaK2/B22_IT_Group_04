@@ -16,6 +16,9 @@ class UsersListPage {
   private readonly searchBtn = '[data-testid="user-search-button"]';
   private readonly resetBtn = '[data-testid="user-reset-button"]';
   private readonly tableBodyRows = "#users-body tr";
+  private readonly usernameCell = "#users-body td.user-username";
+  private readonly registeredCell = "#users-body td.user-registered";
+  private readonly statusBadge = "#users-body td.user-status .badge";
   private readonly emptyRowCell = '[data-testid="users-empty"]';
   private readonly listSummary = '[data-testid="list-summary"]';
 
@@ -77,7 +80,7 @@ class UsersListPage {
 
   rowFor(username: string): Cypress.Chainable<JQuery<HTMLTableRowElement>> {
     const exact = new RegExp(String.raw`^\s*${Cypress._.escapeRegExp(username)}\s*$`);
-    return cy.contains("#users-body td.user-username", exact).closest("tr");
+    return cy.contains(this.usernameCell, exact).closest("tr");
   }
 
   statusBadgeFor(username: string): Cypress.Chainable<JQuery<HTMLElement>> {
@@ -125,22 +128,17 @@ class UsersListPage {
     cy.wait("@usersReload");
   }
 
-  visibleUsernames(): Cypress.Chainable<string[]> {
-    return cy.get("#users-body td.user-username").then(($cells) =>
-      Cypress._.map($cells, (el) => el.textContent?.trim() ?? ""),
-    );
+  /** Registered Date cells – the exact timestamp is in the "title" attribute. */
+  registeredCells(): Cypress.Chainable<JQuery<HTMLElement>> {
+    return cy.get(this.registeredCell);
   }
 
-  visibleRegisteredTimestamps(): Cypress.Chainable<string[]> {
-    return cy.get("#users-body td.user-registered").then(($cells) =>
-      Cypress._.map($cells, (el) => el.getAttribute("title") ?? ""),
-    );
+  usernameCells(): Cypress.Chainable<JQuery<HTMLElement>> {
+    return cy.get(this.usernameCell);
   }
 
-  visibleStatuses(): Cypress.Chainable<string[]> {
-    return cy.get("#users-body td.user-status .badge").then(($badges) =>
-      Cypress._.map($badges, (el) => el.textContent?.trim() ?? ""),
-    );
+  statusBadges(): Cypress.Chainable<JQuery<HTMLElement>> {
+    return cy.get(this.statusBadge);
   }
 }
 

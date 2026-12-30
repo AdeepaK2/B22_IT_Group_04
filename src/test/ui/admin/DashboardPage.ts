@@ -7,6 +7,7 @@ class DashboardPage {
   private readonly summaryApi = "/api/admin/dashboard/summary";
 
   private readonly headingText = '[data-testid="page-title"]';
+  private readonly summaryCards = "#dashboard-cards";
   private readonly mainCategoriesValue = '[data-testid="dashboard-main-categories"]';
   private readonly subCategoriesValue = '[data-testid="dashboard-sub-categories"]';
   private readonly totalPlantsValue = '[data-testid="dashboard-total-plants"]';
@@ -30,6 +31,10 @@ class DashboardPage {
 
   heading(): Cypress.Chainable<JQuery<HTMLElement>> {
     return cy.get(this.headingText);
+  }
+
+  cards(): Cypress.Chainable<JQuery<HTMLElement>> {
+    return cy.get(this.summaryCards);
   }
 
   mainCategories(): Cypress.Chainable<JQuery<HTMLElement>> {
