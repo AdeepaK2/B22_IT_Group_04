@@ -94,6 +94,14 @@ class SalesListPage {
     return cy.get(this.customerTypeSelect);
   }
 
+  customerTypeOptions(): Cypress.Chainable<JQuery<HTMLOptionElement>> {
+    return cy.get(this.customerTypeSelect).find("option");
+  }
+
+  selectedCustomerType(): Cypress.Chainable<JQuery<HTMLElement>> {
+    return cy.get(this.customerTypeSelect).find("option:selected");
+  }
+
   /** Picks an option by its visible label ("All", "Admin", "Client"). */
   selectCustomerType(label: string): void {
     cy.get(this.customerTypeSelect).select(label);

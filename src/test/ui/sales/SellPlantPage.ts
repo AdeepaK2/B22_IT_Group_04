@@ -25,6 +25,11 @@ class SellPlantPage {
     return cy.get(this.plantSelect);
   }
 
+  /** Every option, including the "Select a plant" placeholder, so it is never empty. */
+  allOptions(): Cypress.Chainable<JQuery<HTMLOptionElement>> {
+    return cy.get(this.plantSelect).find("option");
+  }
+
   /** The plant options, without the "Select a plant" placeholder. */
   plantOptions(): Cypress.Chainable<JQuery<HTMLElement>> {
     return cy.get(this.plantSelect).find('option:not([value=""])');

@@ -164,7 +164,7 @@ When("the admin confirms the deletion", () => {
 Then(
   "the Sales filters should show their defaults: customer type {string}, an empty search and empty sold dates",
   (customerType: string) => {
-    salesListPage.customerType().find("option:selected").should("have.text", customerType);
+    salesListPage.selectedCustomerType().should("have.text", customerType);
     salesListPage.search().should("have.value", "");
     salesListPage.soldFrom().should("have.value", "");
     salesListPage.soldTo().should("have.value", "");
@@ -267,8 +267,8 @@ Then("the Sales search box should be empty", () => {
 
 Then("the Customer type filter should offer:", (table: DataTable) => {
   const expected = table.raw()[0];
-  salesListPage.customerType().should(($select) => {
-    const options = $select.find("option").toArray().map((option) => normalize(option.textContent ?? ""));
+  salesListPage.customerTypeOptions().should(($options) => {
+    const options = $options.toArray().map((option) => normalize(option.textContent ?? ""));
     assert.deepEqual(options, expected, "Customer type options");
   });
 });
@@ -283,7 +283,7 @@ Then("the Sales list should finish loading without an error message", () => {
     assert.notInclude(normalize($body.text()), "Loading…", "Sales table body");
   });
   salesListPage.alertArea().should(($area) => {
-    assert.equal(normalize($area.find(".alert-text").text()), "", "message shown above the Sales list");
+    assert.equal(normalize($area.text()), "", "message shown above the Sales list");
   });
 });
 
@@ -509,8 +509,8 @@ Then("the Plant dropdown should offer, in order:", (table: DataTable) => {
 Then("plant {string} should not be offered in the Plant dropdown", (plant: string) => {
   // The form is shown only after the in-stock plants have loaded.
   sellPlantPage.plantDropdown().should("be.visible");
-  sellPlantPage.plantDropdown().should(($select) => {
-    const options = $select.find("option").toArray().map((option) => normalize(option.textContent ?? ""));
+  sellPlantPage.allOptions().should(($options) => {
+    const options = $options.toArray().map((option) => normalize(option.textContent ?? ""));
     assert.isFalse(
       options.some((option) => option.startsWith(`${plant} (Stock:`)),
       `"${plant}" among the Plant options ${JSON.stringify(options)}`,
