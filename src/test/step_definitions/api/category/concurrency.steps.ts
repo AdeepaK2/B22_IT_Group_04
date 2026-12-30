@@ -1,7 +1,7 @@
 // Area: CAT – Category Management (owner: Adeepa, 224110P).
 import { Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
 import { categoryApi, CategoryResults } from "@api/category/categoryApi";
-import { searchCatalog } from "@api/catalog/catalogApi";
+import { catalogApi } from "@api/catalog/catalogApi";
 import { mediaType } from "@api/common/apiClient";
 import { categoryIdAlias, plantIdAlias } from "@support/common/aliases";
 import { ADMIN_TOKEN_ALIAS } from "@support/common/auth";
@@ -15,7 +15,8 @@ function assertJsonContentTypes(pair: CategoryResults, label: string): void {
 }
 
 function inStock(name: string, id: number, categoryId?: number) {
-  return searchCatalog(name, categoryId).then(({ status, body }) => {
+  const query = categoryId === undefined ? { search: name } : { search: name, categoryId };
+  return catalogApi.list(query).then(({ status, body }) => {
     assert.strictEqual(status, 200, "guest catalog search");
     assert.isTrue(body.success, body.message);
     assert.isArray(body.data?.content, "catalog results");

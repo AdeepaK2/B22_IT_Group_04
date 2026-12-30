@@ -6,14 +6,14 @@
 //   sales:sendTogether – cy.request sends one request at a time; TC_API_SALES_012 needs an Admin sale and a
 //                        Client purchase released at the same moment, so they are sent from Node.
 //
-// Database settings come from the environment (.env locally, credentials on Jenkins):
-// DB_USERNAME, DB_PASSWORD and optionally DB_HOST (localhost), DB_PORT (3306), DB_NAME (qa_training_app).
+// Database settings: support/common/database.ts.
 
 import mysql, { ResultSetHeader } from "mysql2/promise";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { apiHeaders } from "@api/common/apiClient";
 import type { SaleRequest } from "@api/sales/salesApi";
+import { dbSettings } from "@support/common/database";
 
 export interface SoldAtUpdate {
   saleId: number;
@@ -36,26 +36,6 @@ export interface TogetherResponse {
   status: number;
   contentType: string | null;
   body: { success?: boolean; message?: string; data?: unknown; errors?: Record<string, string> };
-}
-
-function dbSettings(): mysql.ConnectionOptions {
-  const user = process.env.DB_USERNAME;
-  if (!user) {
-    throw new Error("DB_USERNAME is not set: copy .env.example to .env (or set it on Jenkins) – see README");
-  }
-  // Spring's explicit URL takes precedence over local defaults, including in CI.
-  const jdbc = process.env.SPRING_DATASOURCE_URL;
-  const source = jdbc ? new URL(jdbc.replace(/^jdbc:/, "")) : undefined;
-  if (source && (source.protocol !== "mysql:" || !source.hostname || !/^\/[^/]+$/.test(source.pathname))) {
-    throw new Error("Expected a MySQL SPRING_DATASOURCE_URL with a database name");
-  }
-  return {
-    host: source ? source.hostname : process.env.DB_HOST || "localhost",
-    port: Number((source ? source.port : process.env.DB_PORT) || 3306),
-    database: source ? source.pathname.slice(1) : process.env.DB_NAME || "qa_training_app",
-    user,
-    password: process.env.DB_PASSWORD ?? "",
-  };
 }
 
 /** "2026-11-26T08:12:00Z" -> "2026-11-26 08:12:00.000000" (the column stores UTC, see application.yml). */

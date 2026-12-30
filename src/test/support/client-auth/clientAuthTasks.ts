@@ -6,29 +6,11 @@
 //                            modules' accounts) to keep every scenario isolated and repeatable.
 
 import mysql, { ResultSetHeader } from "mysql2/promise";
+import { dbSettings } from "@support/common/database";
 
 export interface DeleteUsersRequest {
   usernames: string[];
   emails: string[];
-}
-
-function dbSettings(): mysql.ConnectionOptions {
-  const user = process.env.DB_USERNAME;
-  if (!user) {
-    throw new Error("DB_USERNAME is not set: copy .env.example to .env (or set it on Jenkins) – see README");
-  }
-  const jdbc = process.env.SPRING_DATASOURCE_URL;
-  const source = jdbc ? new URL(jdbc.replace(/^jdbc:/, "")) : undefined;
-  if (source && (source.protocol !== "mysql:" || !source.hostname || !/^\/[^/]+$/.test(source.pathname))) {
-    throw new Error("Expected a MySQL SPRING_DATASOURCE_URL with a database name");
-  }
-  return {
-    host: source ? source.hostname : process.env.DB_HOST || "localhost",
-    port: Number((source ? source.port : process.env.DB_PORT) || 3306),
-    database: source ? source.pathname.slice(1) : process.env.DB_NAME || "qa_training_app",
-    user,
-    password: process.env.DB_PASSWORD ?? "",
-  };
 }
 
 async function deleteTestClientUsers({ usernames, emails }: DeleteUsersRequest): Promise<number> {

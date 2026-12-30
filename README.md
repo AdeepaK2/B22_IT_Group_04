@@ -220,7 +220,11 @@ TEST_MODULE=category TEST_LAYER=api npm run test:ci
 
 - Pass/fail table at the end of the output; screenshots of failures in `cypress/screenshots/`.
 - `npm run report` builds and opens the Allure report (see below).
-- The two `@BUG_CAT_` scenarios are **expected to fail**: they reproduce reported bugs
+- Scenarios tagged `@known-bug` are **expected to fail**: they reproduce defects of the app and stay failing
+  until the app is fixed. The `@BUG-…` tag next to it is the ID in the group bug report
+  (a comment above the scenario explains a bug that has no ID yet).
+  `npm test -- --expose "tags=not @known-bug"` runs everything else, so any failure there is new.
+- The two `@BUG_CAT_` scenarios reproduce reported bugs
   (both writes succeed when they overlap, giving a third category level or a duplicate category).
 - Plant regressions cover low-stock badges (`@BUG_PLANT_001`), zero prices (`@BUG_PLANT_002`) and
   pagination (`@BUG_PLANT_003`).
@@ -315,6 +319,9 @@ Tag each scenario with its area and test case ID, e.g. `@category @TC_API_CAT_00
 
 - One test case = one scenario. Login is a precondition (`Given`), not a test.
 - Assertions only in step definitions – never inside page objects or API clients.
+- API checks: no built-in/chained assertions on the request. Capture the response, then check it separately
+  with `assert` (the Cypress equivalent of JUnit `assertEquals`).
+- Locators only in page objects – never `cy.get(…)` in a step definition.
 - No hard-coded values in step definitions; payloads come from `resources/payloads`.
 - No duplicate step definitions – shared steps go in `step_definitions/common`.
 - No `cy.wait(<ms>)` / fixed sleeps – wait for elements or requests instead.
