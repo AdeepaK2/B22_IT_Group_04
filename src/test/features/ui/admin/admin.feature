@@ -69,7 +69,7 @@ Feature: Admin Access, Dashboard and User Management UI
     Then the browser should be on "/admin/sales"
     And the Admin page heading should be "Sales"
 
-  @TC_UI_ADMIN_07
+  @TC_UI_ADMIN_07 @known-bug @BUG-004
   Scenario: Open Users list page from the "View users" Dashboard link
     Given the admin is logged in to the Admin App
     And the admin is on the Dashboard
@@ -86,15 +86,15 @@ Feature: Admin Access, Dashboard and User Management UI
       | client_mid | ACTIVE |
       | client_new | ACTIVE |
     When the admin opens the Users Management page
-    Then the users table should be sorted by Registered Date descending
+    Then the users table should be sorted by "Registered Date" descending
     When the admin sorts the users table by "Username"
-    Then the users table should be sorted by Username ascending
+    Then the users table should be sorted by "Username" ascending
     When the admin sorts the users table by "Username"
-    Then the users table should be sorted by Username descending
+    Then the users table should be sorted by "Username" descending
     When the admin sorts the users table by "Registered Date"
-    Then the users table should be sorted by Registered Date ascending
+    Then the users table should be sorted by "Registered Date" ascending
     When the admin sorts the users table by "Registered Date"
-    Then the users table should be sorted by Registered Date descending
+    Then the users table should be sorted by "Registered Date" descending
 
   @TC_UI_ADMIN_09
   Scenario: Partial case-insensitive search by Username and Email on User Management page
@@ -141,7 +141,8 @@ Feature: Admin Access, Dashboard and User Management UI
     Then the Users page alert should display "User deactivated successfully."
     And user "manuja01" should show a grey "Inactive" badge and an "Activate" button
 
-  @TC_UI_ADMIN_13
+  # Known bug: Cancel deactivates the user anyway (SRS 6.6.2).
+  @TC_UI_ADMIN_13 @known-bug
   Scenario: Cancel Client user deactivation prompt without changing status
     Given the admin is logged in to the Admin App
     And dedicated client user "manuja01" exists with status "ACTIVE"

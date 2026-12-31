@@ -58,16 +58,6 @@ When("the admin deletes category {string} and confirms the prompt", (category: s
   categoryListPage.deleteCategory(category);
 });
 
-When("a guest opens the Plant Details page for {string}", (plant: string) => {
-  plantIdOf(plant).then((plantId) => {
-    // A guest is a browser with no stored login at all.
-    cy.clearAllLocalStorage();
-    cy.clearAllSessionStorage();
-    cy.clearAllCookies();
-    plantDetailsPage.visit(plantId);
-  });
-});
-
 // ---- Then: navigation and messages ----------------------------------------------------------
 
 Then("the admin should be on the Category list page", () => {
@@ -135,14 +125,14 @@ Then("the Parent Category options should be, in order:", (table: DataTable) => {
   const expectedOptions = table.hashes().map((row) => row.option);
   categoryFormPage.parentOptions().should(($options) => {
     const labels = [...$options].map((option) => option.textContent);
-    expect(labels, "Parent Category options").to.deep.equal(expectedOptions);
+    assert.deepEqual(labels, expectedOptions, "Parent Category options");
   });
 });
 
 Then("{string} should not be a Parent Category option", (category: string) => {
   categoryFormPage.parentOptions().should(($options) => {
     const labels = [...$options].map((option) => option.textContent);
-    expect(labels, "Parent Category options").not.to.include(category);
+    assert.notInclude(labels, category, "Parent Category options");
   });
 });
 
@@ -166,6 +156,16 @@ Then("the category form should not be displayed", () => {
 
 // ---- Then: Client App (guest) ----------------------------------------------------------------
 
-Then("the Plant Details page should show category {string}", (categoryPath: string) => {
-  plantDetailsPage.category().should("be.visible").and("have.text", categoryPath);
-});
+Then(
+  "a guest should see category {string} on the Plant Details page for {string}",
+  (categoryPath: string, plant: string) => {
+    plantIdOf(plant).then((plantId) => {
+      // A guest is a browser with no stored login at all.
+      cy.clearAllLocalStorage();
+      cy.clearAllSessionStorage();
+      cy.clearAllCookies();
+      plantDetailsPage.visit(plantId);
+    });
+    plantDetailsPage.category().should("be.visible").and("have.text", categoryPath);
+  },
+);

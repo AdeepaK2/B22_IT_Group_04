@@ -224,7 +224,8 @@ Feature: Sales Management API
     And plant "Snake Plant" should have stock 5
     And the number of sales should be the recorded number
 
-  @sales @concurrency @TC_API_SALES_012
+  # Known bug: a Client purchase does not reduce the stock, so both requests succeed when the Client is first.
+  @sales @concurrency @TC_API_SALES_012 @known-bug @BUG-009
   Scenario: Exactly one sale succeeds when Admin and Client request the last unit at the same time
     Given the client "api_buyer" is authenticated with the API
     And the following plants exist:

@@ -14,6 +14,7 @@ import {
   createPreconditionClient,
   ensureAbsent,
   registrationPayload,
+  unquote,
 } from "@support/client-auth/clientAuthData";
 
 const BATCH_RESULTS_ALIAS = "regBatchResults";
@@ -31,12 +32,6 @@ interface BatchResult {
 interface BugReg002Results {
   listResponse: ApiResponse<PageOf<AdminUser>>;
   activateResponse: ApiResponse<AdminUser>;
-}
-
-/** Allows feature DataTables to preserve leading/trailing spaces by wrapping cells in double quotes. */
-function unquote(value: string | undefined): string {
-  if (value === undefined) return "";
-  return value.length >= 2 && value.startsWith('"') && value.endsWith('"') ? value.slice(1, -1) : value;
 }
 
 function rowToOverrides(row: Record<string, string>): RegisterPayload {

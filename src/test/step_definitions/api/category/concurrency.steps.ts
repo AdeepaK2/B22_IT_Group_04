@@ -1,7 +1,7 @@
 // Area: CAT – Category Management (owner: Adeepa, 224110P).
 import { Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
 import { categoryApi, CategoryResults } from "@api/category/categoryApi";
-import { searchCatalog } from "@api/catalog/catalogApi";
+import { catalogApi } from "@api/catalog/catalogApi";
 import { mediaType } from "@api/common/apiClient";
 import { categoryIdAlias, plantIdAlias } from "@support/common/aliases";
 import { ADMIN_TOKEN_ALIAS } from "@support/common/auth";
@@ -15,7 +15,8 @@ function assertJsonContentTypes(pair: CategoryResults, label: string): void {
 }
 
 function inStock(name: string, id: number, categoryId?: number) {
-  return searchCatalog(name, categoryId).then(({ status, body }) => {
+  const query = categoryId === undefined ? { search: name } : { search: name, categoryId };
+  return catalogApi.list(query).then(({ status, body }) => {
     assert.strictEqual(status, 200, "guest catalog search");
     assert.isTrue(body.success, body.message);
     assert.isArray(body.data?.content, "catalog results");
@@ -73,7 +74,7 @@ Then(
             const hierarchy = [l.parentId === m.id && m.parentName, l.parentName, l.name].filter(Boolean).join(" > ");
             const detail = `BUG_CAT_003 | PUT ${statuses.join(" / ")} | ${hierarchy} | ` +
               `${plant} in stock: filtered=${filtered}, all=${all}`;
-            assert.deepEqual([...statuses].sort(), [ok, rejected], detail);
+            assert.deepEqual([...statuses].sort((a, b) => a - b), [ok, rejected], detail);
             assertJsonContentTypes(pair, "PUT");
             assert.deepEqual(pair.map((r) => r.body.success), [middleMoved, !middleMoved], detail);
             assert.strictEqual(m.parentId, middleMoved ? rootId : null, detail);
@@ -118,7 +119,7 @@ Then(
       const ids = rows.map((row) => row.id);
       const detail = `BUG_CAT_004 | POST ${statuses.join(" / ")} | ${name} under ${rows[0]?.parentName}: ` +
         `${body.data!.totalElements} saved, IDs ${ids.join(", ")}`;
-      assert.deepEqual([...statuses].sort(), [ok, rejected], detail);
+      assert.deepEqual([...statuses].sort((a, b) => a - b), [ok, rejected], detail);
       assertJsonContentTypes(pair, "POST");
       assert.strictEqual(body.data!.totalElements, 1, detail);
       assert.lengthOf(rows, 1, detail);
