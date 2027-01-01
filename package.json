@@ -11,6 +11,7 @@
     "test:category": "node node_modules/cypress/bin/cypress run --spec \"src/test/features/**/category/*.feature\"",
     "test:category:concurrency": "node node_modules/cypress/bin/cypress run --spec src/test/features/api/category/concurrency.feature",
     "test:sales": "node node_modules/cypress/bin/cypress run --spec \"src/test/features/**/sales/*.feature\"",
+    "test:client-auth": "node node_modules/cypress/bin/cypress run --spec \"src/test/features/**/client-auth/*.feature\"",
     "test:dry": "node node_modules/cypress/bin/cypress run --expose dryRun=true",
     "test:firefox": "node node_modules/cypress/bin/cypress run --browser firefox",
     "test:record": "node --env-file-if-exists=.env node_modules/cypress/bin/cypress run --record",
